@@ -1,0 +1,1449 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tafelrätsel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* Layout: schmale Steuerleiste oben, darunter zwei gleich breite Rätselflächen, getrennt durch eine senkrechte Linie wie im Buch */
+:root {
+  --bg: #f4f6f3;
+  --paper: #ffffff;
+  --ink: #18201c;
+  --muted: #5b6861;
+  --line: #c6cfc9;
+  --grid: #aab6af;
+  --accent: #1d5a7a;
+  --accent-ink: #ffffff;
+  --entry: #6a3a96;
+  --wrong: #c0261b;
+  --sel: #f3e7a6;
+  --sym-square: #2c66a8;
+  --sym-triangle: #b5700c;
+  --sym-heart: #b8352a;
+  --sym-circle: #2a7f50;
+  --p0: #2c66a8; --p1: #b8352a; --p2: #2a7f50; --p3: #b5700c;
+  --p4: #7448a8; --p5: #0e8080; --p6: #b84d84; --p7: #59692b;
+  --font: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111714; --paper: #18201c; --ink: #eef2ee; --muted: #9daaa2;
+    --line: #34413a; --grid: #4b5a52; --accent: #7cbbdc; --accent-ink: #0b1a22;
+    --entry: #c8a2ee; --wrong: #ff7b6e; --sel: #4a4420;
+    --sym-square: #78a9e3; --sym-triangle: #e5a64a; --sym-heart: #ec7a6e; --sym-circle: #6cc596;
+    --p0: #78a9e3; --p1: #ec7a6e; --p2: #6cc596; --p3: #e5a64a;
+    --p4: #b495e4; --p5: #5fcaca; --p6: #e78bbb; --p7: #b3c56d;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111714; --paper: #18201c; --ink: #eef2ee; --muted: #9daaa2;
+  --line: #34413a; --grid: #4b5a52; --accent: #7cbbdc; --accent-ink: #0b1a22;
+    --entry: #c8a2ee; --wrong: #ff7b6e; --sel: #4a4420;
+  --sym-square: #78a9e3; --sym-triangle: #e5a64a; --sym-heart: #ec7a6e; --sym-circle: #6cc596;
+  --p0: #78a9e3; --p1: #ec7a6e; --p2: #6cc596; --p3: #e5a64a;
+  --p4: #b495e4; --p5: #5fcaca; --p6: #e78bbb; --p7: #b3c56d;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 16px;
+  display: flex; flex-direction: column;
+}
+.bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px;
+  padding-block: 10px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  border-bottom: 1px solid var(--line);
+}
+.bar h1 { margin: 0; font-size: 1.25rem; font-weight: 700; }
+.bar .spacer { flex: 1; }
+.seg { display: inline-flex; }
+.seg button + button { margin-left: -1px; }
+.seg button:first-child { border-radius: 6px 0 0 6px; }
+.seg button:last-child { border-radius: 0 6px 6px 0; }
+button {
+  font: inherit; font-size: 1rem; color: var(--ink); background: var(--paper);
+  border: 1px solid var(--grid); border-radius: 6px; min-height: 42px; padding: 0 14px; cursor: pointer;
+}
+button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); position: relative; }
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; position: relative; z-index: 1; }
+.boards {
+  flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr;
+  padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px);
+}
+.rule {
+  margin: 0; font-size: 1.1rem; padding-block: 8px; border-bottom: 1px solid var(--line);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.board { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.board + .board { border-left: 2px solid var(--line); }
+.board-head {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 10px 16px; border-bottom: 1px solid var(--line);
+}
+.board-head h2 { margin: 0; font-size: 1.1rem; font-weight: 700; margin-right: 4px; }
+.board-head .gap { flex: 1; }
+.seg button[data-diff="schwer"]:has(+ button[hidden]) { border-radius: 0 6px 6px 0; }
+.foot {
+  display: flex; align-items: flex-start; gap: 8px 16px;
+  padding: 10px 16px 14px; border-top: 1px solid var(--line);
+  min-height: calc(4 * 1.2rem * 1.45 + 24px); box-sizing: border-box;
+}
+.foot .texts { flex: 1; min-width: 0; display: grid; gap: 8px; }
+.foot p { margin: 0; font-size: 1.2rem; line-height: 1.45; max-width: 60ch; text-wrap: pretty; }
+.foot .note { color: var(--muted); font-size: 1.05rem; }
+.foot .nr { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; margin-left: auto; }
+.ico { width: 1.05em; height: 1.05em; vertical-align: -0.16em; }
+.board-head button { padding: 0 11px; }
+.stage { flex: 1; min-height: 0; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 18px 16px; overflow: hidden; }
+.stage svg { width: 100%; height: 100%; display: block; flex: none; }
+.gridline { stroke: var(--grid); stroke-width: 2; }
+.frame { fill: var(--paper); stroke: var(--ink); stroke-width: 4; }
+.num { fill: var(--ink); font-family: var(--font); font-weight: 700; paint-order: stroke; stroke: var(--paper); stroke-width: 16px; stroke-linejoin: round; }
+.eq { fill: var(--ink); font-family: var(--font); font-weight: 700; }
+.solv { fill: var(--accent); font-family: var(--font); font-weight: 700; }
+.divider { stroke: var(--ink); stroke-width: 3; }
+.eq-bar { stroke: var(--ink); }
+.entry { fill: var(--entry); font-family: var(--font); font-weight: 700; }
+.wrong { fill: var(--wrong); font-family: var(--font); font-weight: 700; }
+.entry-bar { stroke: var(--entry); }
+.wrong-bar { stroke: var(--wrong); }
+.hit { cursor: pointer; }
+.pad { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 0 16px 12px; }
+.pad button { min-width: 58px; min-height: 52px; font-size: 1.35rem; font-weight: 700; }
+.pad button[data-val="0"], .pad button.check { font-size: 1rem; font-weight: 400; }
+.pad button.check { margin-left: 12px; }
+.pad button:disabled { opacity: 0.4; cursor: default; }
+.fr { display: inline-flex; flex-direction: column; align-items: center; line-height: 1; font-size: 1.05rem; }
+.fr span + span { border-top: 2px solid currentColor; padding-top: 2px; margin-top: 2px; }
+.solv-bar { stroke: var(--accent); }
+.s-square { fill: var(--sym-square); }
+.s-triangle { fill: var(--sym-triangle); }
+.s-heart { fill: var(--sym-heart); }
+.s-circle { fill: var(--sym-circle); }
+@media (max-width: 760px) {
+  body { height: auto; }
+  .boards { grid-template-columns: 1fr; }
+  .board + .board { border-left: 0; border-top: 2px solid var(--line); }
+  .stage { flex: none; height: min(85vw, 560px); }
+}
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1>Tafelrätsel</h1>
+  <div class="seg" role="group" aria-label="Spiel">
+    <button type="button" id="g-arukone" data-game="arukone">Arukone</button>
+    <button type="button" id="g-symbol" data-game="symbol">Symbol-Rechnen</button>
+    <button type="button" id="g-kenken" data-game="kenken">Rechenquadrat</button>
+    <button type="button" id="g-futoshiki" data-game="futoshiki">Futoshiki</button>
+  </div>
+  <div class="seg" role="group" aria-label="Zahlen im Rechenquadrat" id="kkmode" hidden>
+    <button type="button" id="m-ganz" data-kkmode="ganz">Ganze Zahlen</button>
+    <button type="button" id="m-bruch" data-kkmode="bruch">Brüche</button>
+  </div>
+  <span class="spacer"></span>
+  <button type="button" id="both-new">Beide neu</button>
+</header>
+<p class="rule" id="rule"></p>
+
+<main class="boards">
+  <section class="board" data-board="0">
+    <div class="board-head">
+      <h2>A</h2>
+      <div class="seg" role="group" aria-label="Schwierigkeit Rätsel A">
+        <button type="button" id="a-leicht" data-diff="leicht">Leicht</button>
+        <button type="button" id="a-mittel" data-diff="mittel">Mittel</button>
+        <button type="button" id="a-schwer" data-diff="schwer">Schwer</button>
+        <button type="button" id="a-profi" data-diff="profi">Profi</button>
+      </div>
+      <span class="gap"></span>
+      <button type="button" id="a-new" data-act="new">Neu</button>
+      <button type="button" id="a-hint" data-act="hint" aria-pressed="false">Hinweis</button>
+      <button type="button" id="a-sol" data-act="sol" aria-pressed="false">Lösung</button>
+    </div>
+    <div class="stage"></div>
+    <div class="pad" hidden></div>
+    <div class="foot">
+      <div class="texts">
+        <p class="hint" hidden></p>
+        <p class="note" hidden></p>
+      </div>
+      <span class="nr"></span>
+    </div>
+  </section>
+  <section class="board" data-board="1">
+    <div class="board-head">
+      <h2>B</h2>
+      <div class="seg" role="group" aria-label="Schwierigkeit Rätsel B">
+        <button type="button" id="b-leicht" data-diff="leicht">Leicht</button>
+        <button type="button" id="b-mittel" data-diff="mittel">Mittel</button>
+        <button type="button" id="b-schwer" data-diff="schwer">Schwer</button>
+        <button type="button" id="b-profi" data-diff="profi">Profi</button>
+      </div>
+      <span class="gap"></span>
+      <button type="button" id="b-new" data-act="new">Neu</button>
+      <button type="button" id="b-hint" data-act="hint" aria-pressed="false">Hinweis</button>
+      <button type="button" id="b-sol" data-act="sol" aria-pressed="false">Lösung</button>
+    </div>
+    <div class="stage"></div>
+    <div class="pad" hidden></div>
+    <div class="foot">
+      <div class="texts">
+        <p class="hint" hidden></p>
+        <p class="note" hidden></p>
+      </div>
+      <span class="nr"></span>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  const DIFFS = ["leicht", "mittel", "schwer", "profi"];
+
+  /* ---------- Zufall mit Startwert, damit jedes Rätsel über seine Nummer reproduzierbar ist ---------- */
+  function mkRng(seed) {
+    let a = (seed ^ 0x9e3779b9) >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const ri = (rng, a, b) => a + Math.floor(rng() * (b - a + 1));
+  function shuffle(rng, arr) {
+    for (let i = arr.length - 1; i > 0; i--) { const j = ri(rng, 0, i); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+    return arr;
+  }
+  const newSeed = () => 10000 + Math.floor(Math.random() * 90000);
+
+  /* ======================= ARUKONE ======================= */
+  const ARU = {
+    leicht: { w: 6, h: 5, pairs: 4, minL: 3, maxL: 7, straight: 0.7, minMan: 2 },
+    mittel: { w: 8, h: 6, pairs: 6, minL: 4, maxL: 11, straight: 0.5, minMan: 2 },
+    schwer: { w: 10, h: 7, pairs: 8, minL: 5, maxL: 16, straight: 0.35, minMan: 3 }
+  };
+  const DX = [1, 0, -1, 0], DY = [0, 1, 0, -1];
+
+  function aruGenerate(seed, diff) {
+    const cfg = ARU[diff];
+    const rng = mkRng(seed * 7 + DIFFS.indexOf(diff) * 1013 + 11);
+    const { w, h } = cfg;
+    const step = (i, d) => {
+      const x = i % w + DX[d], y = Math.floor(i / w) + DY[d];
+      return (x < 0 || y < 0 || x >= w || y >= h) ? -1 : y * w + x;
+    };
+    const man = (a, b) => Math.abs(a % w - b % w) + Math.abs(Math.floor(a / w) - Math.floor(b / w));
+
+    function place() {
+      const occ = new Int16Array(w * h).fill(-1);
+      const paths = [];
+      for (let p = 0; p < cfg.pairs; p++) {
+        let done = false;
+        for (let t = 0; t < 120 && !done; t++) {
+          const s = ri(rng, 0, w * h - 1);
+          if (occ[s] !== -1) continue;
+          const L = ri(rng, cfg.minL, cfg.maxL);
+          const path = [s], inPath = new Set([s]);
+          let dir = ri(rng, 0, 3);
+          while (path.length < L) {
+            const cur = path[path.length - 1], opts = [];
+            for (let d = 0; d < 4; d++) {
+              const n = step(cur, d);
+              if (n < 0 || occ[n] !== -1 || inPath.has(n)) continue;
+              let touch = false;
+              for (let d2 = 0; d2 < 4; d2++) { const m = step(n, d2); if (m >= 0 && m !== cur && inPath.has(m)) touch = true; }
+              if (!touch) opts.push(d);
+            }
+            if (!opts.length) break;
+            dir = (opts.includes(dir) && rng() < cfg.straight) ? dir : opts[ri(rng, 0, opts.length - 1)];
+            const n = step(cur, dir);
+            path.push(n); inPath.add(n);
+          }
+          if (path.length < cfg.minL || man(s, path[path.length - 1]) < cfg.minMan) continue;
+          path.forEach(c => { occ[c] = p; });
+          paths.push(path);
+          done = true;
+        }
+        if (!done) return null;
+      }
+      return paths;
+    }
+
+    // Einfacher Löser: verbindet Paare nacheinander auf kürzestem Weg.
+    // Klappt das, ist das Rätsel ohne Umwege lösbar und damit leicht.
+    function greedy(paths, order) {
+      const used = new Int16Array(w * h).fill(-1);
+      paths.forEach((p, k) => { used[p[0]] = k; used[p[p.length - 1]] = k; });
+      for (const k of order) {
+        const a = paths[k][0], b = paths[k][paths[k].length - 1];
+        const prev = new Int32Array(w * h).fill(-2);
+        prev[a] = -1;
+        const q = [a]; let found = false;
+        for (let qi = 0; qi < q.length && !found; qi++) {
+          const c = q[qi];
+          for (let d = 0; d < 4; d++) {
+            const n = step(c, d);
+            if (n < 0 || prev[n] !== -2) continue;
+            if (n === b) { prev[n] = c; found = true; break; }
+            if (used[n] !== -1) continue;
+            prev[n] = c; q.push(n);
+          }
+        }
+        if (!found) return false;
+        for (let c = prev[b]; c !== a; c = prev[c]) used[c] = k;
+      }
+      return true;
+    }
+
+    const matches = [];
+    let fallback = null, fbScore = -Infinity;
+    for (let c = 0; c < 400 && matches.length < 5; c++) {
+      const paths = place();
+      if (!paths) continue;
+      const idx = paths.map((_, k) => k);
+      const sorted = idx.slice().sort((x, y) => man(paths[x][0], paths[x].at(-1)) - man(paths[y][0], paths[y].at(-1)));
+      const sOk = greedy(paths, sorted);
+      let rOk = 0;
+      for (let r = 0; r < 6; r++) if (greedy(paths, shuffle(rng, idx.slice()))) rOk++;
+      const cover = paths.reduce((s, p) => s + p.length, 0) / (w * h);
+      const detour = paths.reduce((s, p) => s + p.length - 1 - man(p[0], p.at(-1)), 0);
+      const fit = diff === "leicht" ? sOk : diff === "mittel" ? (!sOk && rOk > 0) : (!sOk && rOk === 0);
+      if (fit) matches.push({ paths, cover, detour });
+      const score = diff === "leicht" ? (sOk ? 10 : 0) - detour : detour + cover * 10 + (sOk ? 0 : 20) + (rOk === 0 ? 20 : 0);
+      if (score > fbScore) { fbScore = score; fallback = { paths, cover, detour }; }
+    }
+    let pick = fallback;
+    if (matches.length) {
+      pick = matches[0];
+      if (diff === "schwer") pick = matches.reduce((a, b) => (b.cover > a.cover ? b : a));
+      if (diff === "leicht") pick = matches.reduce((a, b) => (b.detour < a.detour ? b : a));
+    }
+    return { w, h, paths: pick.paths };
+  }
+
+  function aruSvg(pz, showSol) {
+    const C = 100, pad = 4, W = pz.w * C, H = pz.h * C;
+    const cx = i => (i % pz.w) * C + C / 2, cy = i => Math.floor(i / pz.w) * C + C / 2;
+    // Feste Zeichenfläche für das größte Gitter (10×7), kleinere Gitter liegen mittig darin.
+    // So sind Kästchen und Zahlen bei jeder Gittergröße gleich groß.
+    const MW = ARU.schwer.w * C, MH = ARU.schwer.h * C, ox = (MW - W) / 2, oy = (MH - H) / 2;
+    let s = `<svg viewBox="${-pad} ${-pad} ${MW + 2 * pad} ${MH + 2 * pad}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Arukone ${pz.w} mal ${pz.h} Felder"><g transform="translate(${ox} ${oy})">`;
+    s += `<rect class="frame" x="0" y="0" width="${W}" height="${H}"/>`;
+    for (let x = 1; x < pz.w; x++) s += `<line class="gridline" x1="${x * C}" y1="0" x2="${x * C}" y2="${H}"/>`;
+    for (let y = 1; y < pz.h; y++) s += `<line class="gridline" x1="0" y1="${y * C}" x2="${W}" y2="${y * C}"/>`;
+    s += `<rect x="0" y="0" width="${W}" height="${H}" fill="none" stroke="var(--ink)" stroke-width="4"/>`;
+    if (showSol) {
+      pz.paths.forEach((p, k) => {
+        const pts = p.map(i => `${cx(i)},${cy(i)}`).join(" ");
+        s += `<polyline points="${pts}" fill="none" stroke="var(--p${k % 8})" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>`;
+      });
+    }
+    pz.paths.forEach((p, k) => {
+      [p[0], p[p.length - 1]].forEach(i => {
+        s += `<text class="num" x="${cx(i)}" y="${cy(i)}" font-size="64" text-anchor="middle" dominant-baseline="central">${k + 1}</text>`;
+      });
+    });
+    return s + `</g></svg>`;
+  }
+
+  /* ======================= SYMBOL-RECHNEN ======================= */
+  const SYMS = ["square", "triangle", "heart", "circle"];
+  const SYMNAME = { square: "Quadrat", triangle: "Dreieck", heart: "Herz", circle: "Kreis" };
+
+  function termStrict(t, vals) {
+    let v = null;
+    for (const f of t.f) {
+      const x = f.n !== undefined ? f.n : vals[f.s];
+      if (v === null) v = x;
+      else if (f.op === "*") v *= x;
+      else { if (v % x !== 0) return null; v /= x; }
+    }
+    return v;
+  }
+  function termLoose(t, vals) {
+    let v = null;
+    for (const f of t.f) {
+      const x = f.n !== undefined ? f.n : vals[f.s];
+      if (v === null) v = x; else if (f.op === "*") v *= x; else v /= x;
+    }
+    return v;
+  }
+  const eqVal = (eq, vals) => eq.terms.reduce((a, t) => a + t.sign * termLoose(t, vals), 0);
+  const eqSyms = eq => new Set(eq.terms.flatMap(t => t.f.filter(f => f.s !== undefined).map(f => f.s)));
+
+  function makeTerm(rng, pool, must, o) {
+    const kinds = ["s"];
+    if (o.mul) kinds.push("ks", "ss");
+    if (o.div) kinds.push("sd", "ssd");
+    let kind = rng() < 0.4 ? "s" : kinds[ri(rng, 0, kinds.length - 1)];
+    const need = { s: 1, ks: 1, ss: 2, sd: 2, ssd: 3 }[kind];
+    const avail = shuffle(rng, pool.filter(x => x !== must));
+    const syms = must !== null ? [must, ...avail] : avail;
+    if (syms.length < need) kind = (o.mul && syms.length >= 1 && rng() < 0.4) ? "ks" : "s";
+    if (!syms.length) return null;
+    const pick = shuffle(rng, syms.slice(0, { s: 1, ks: 1, ss: 2, sd: 2, ssd: 3 }[kind]));
+    if (kind === "s") return { f: [{ s: pick[0] }] };
+    if (kind === "ks") return { f: [{ n: ri(rng, 2, 4) }, { s: pick[0], op: "*" }] };
+    if (kind === "ss") return { f: [{ s: pick[0] }, { s: pick[1], op: "*" }] };
+    if (kind === "sd") return { f: [{ s: pick[0] }, { s: pick[1], op: "/" }] };
+    return { f: [{ s: pick[0] }, { s: pick[1], op: "*" }, { s: pick[2], op: "/" }] };
+  }
+
+  function makeEq(rng, vals, pool, must, o) {
+    for (let t = 0; t < 80; t++) {
+      const n = ri(rng, o.minT, o.maxT);
+      const mi = must !== null ? ri(rng, 0, n - 1) : -1;
+      const terms = [];
+      let ok = true;
+      for (let i = 0; i < n; i++) {
+        const term = makeTerm(rng, pool, i === mi ? must : null, o);
+        if (!term) { ok = false; break; }
+        term.sign = i === 0 ? 1 : (o.minus && rng() < 0.35 ? -1 : 1);
+        terms.push(term);
+      }
+      if (!ok) continue;
+      let run = 0;
+      for (const term of terms) {
+        const v = termStrict(term, vals);
+        if (v === null || v <= 0) { ok = false; break; }
+        run += term.sign * v;
+        if (run < 0) { ok = false; break; }
+      }
+      if (!ok || run < 1 || run > o.maxRhs) continue;
+      const eq = { terms, rhs: run };
+      if (must !== null) {
+        const v2 = vals.slice(); v2[must] += 1;
+        if (Math.abs(eqVal(eq, v2) - run) < 1e-9) continue;
+      }
+      if (o.once) {
+        // Jedes Symbol höchstens einmal pro Gleichung, damit nichts vereinfacht werden muss
+        const seen = new Set(); let dup = false;
+        for (const t2 of terms) for (const f of t2.f) if (f.s !== undefined) { if (seen.has(f.s)) dup = true; seen.add(f.s); }
+        if (dup) continue;
+      }
+      if (o.minDistinct) {
+        // Nur Symbole zählen, die sich nicht gegenseitig wegheben
+        let dep = 0;
+        for (const x of eqSyms(eq)) {
+          const v2 = vals.slice(); v2[x] += 1;
+          if (Math.abs(eqVal(eq, v2) - run) > 1e-9) dep++;
+        }
+        if (dep < o.minDistinct) continue;
+      }
+      return eq;
+    }
+    return null;
+  }
+
+  function countSolutions(eqs, R) {
+    let count = 0;
+    const v = [0, 0, 0, 0];
+    for (v[0] = 1; v[0] <= R; v[0]++) for (v[1] = 1; v[1] <= R; v[1]++)
+      for (v[2] = 1; v[2] <= R; v[2]++) for (v[3] = 1; v[3] <= R; v[3]++) {
+        let ok = true;
+        for (const eq of eqs) { if (Math.abs(eqVal(eq, v) - eq.rhs) > 1e-9) { ok = false; break; } }
+        if (ok && ++count > 1) return count;
+      }
+    return count;
+  }
+
+  function pickVals(rng, lo, hi) { return shuffle(rng, Array.from({ length: hi - lo + 1 }, (_, i) => lo + i)).slice(0, 4); }
+
+  // Leicht und Mittel: Kette, in der jede Gleichung genau ein neues Symbol bringt.
+  function symChain(rng, diff) {
+    const mid = diff === "mittel";
+    const vals = pickVals(rng, 2, 9);
+    const order = shuffle(rng, [0, 1, 2, 3]);
+    const s0 = order[0];
+    let first;
+    const r = mid ? ri(rng, 0, 2) : 0;
+    if (r === 0) { const n = ri(rng, 2, 3); first = { terms: Array.from({ length: n }, () => ({ sign: 1, f: [{ s: s0 }] })) }; }
+    else if (r === 1) first = { terms: [{ sign: 1, f: [{ n: ri(rng, 2, 5) }, { s: s0, op: "*" }] }] };
+    else first = { terms: [{ sign: 1, f: [{ s: s0 }, { s: s0, op: "*" }] }] };
+    first.rhs = first.terms.reduce((a, t) => a + termStrict(t, vals), 0);
+    const eqs = [first];
+    const o = mid ? { minT: 2, maxT: 3, mul: true, div: true, minus: true, maxRhs: 100 }
+                  : { minT: 2, maxT: 3, mul: false, div: false, minus: true, maxRhs: 40 };
+    for (let k = 1; k < 4; k++) {
+      const eq = makeEq(rng, vals, order.slice(0, k), order[k], o);
+      if (!eq) return null;
+      eqs.push(eq);
+    }
+    if (mid) {
+      // Reihenfolge mischen: Die Startgleichung muss erst gefunden werden.
+      for (let t = 0; t < 10; t++) { shuffle(rng, eqs); if (eqs[0] !== first) break; }
+    }
+    return { eqs, vals };
+  }
+
+  // Mittel: Keine Gleichung mit nur einem Symbol. Einstieg über zwei Gleichungen,
+  // die denselben Baustein enthalten (z. B. A + B = 9 und A + B + C = 15).
+  function symMedium(rng) {
+    const vals = pickVals(rng, 2, 9);
+    const [a, b, c, d] = shuffle(rng, [0, 1, 2, 3]);
+    const S = (x, op) => op ? { s: x, op } : { s: x };
+    const product = rng() < 0.35;
+    const group = product ? { sign: 1, f: [S(a), S(b, "*")] } : null;
+    const groupVal = product ? vals[a] * vals[b] : vals[a] + vals[b];
+    if (groupVal > 60) return null;
+    const groupTerms = () => product
+      ? [{ sign: 1, f: group.f.map(f => ({ ...f })) }]
+      : shuffle(rng, [{ sign: 1, f: [S(a)] }, { sign: 1, f: [S(b)] }]);
+    const eq1 = { terms: groupTerms(), rhs: groupVal };
+    const cTerm = { sign: 1, f: [S(c)] };
+    const g2 = groupTerms();
+    const eq2 = { terms: rng() < 0.5 ? [cTerm, ...g2] : [...g2, cTerm], rhs: groupVal + vals[c] };
+    const o = { minT: 2, maxT: 3, mul: true, div: true, minus: true, maxRhs: 80, once: true };
+    const eq3 = makeEq(rng, vals, [c], d, o);
+    const eq4 = makeEq(rng, vals, [c, d], rng() < 0.5 ? a : b, o);
+    if (!eq3 || !eq4) return null;
+    const eqs = shuffle(rng, [eq1, eq2, eq3, eq4]);
+    return { eqs, vals };
+  }
+
+  // Schwer: Jede Gleichung enthält mindestens zwei verschiedene Symbole.
+  function symHard(rng) {
+    const vals = pickVals(rng, 2, 9);
+    const eqs = [];
+    for (let k = 0; k < 4; k++) {
+      const subset = shuffle(rng, [0, 1, 2, 3]).slice(0, ri(rng, 2, 3));
+      const eq = makeEq(rng, vals, subset, null, { minT: 2, maxT: 3, mul: true, div: true, minus: true, maxRhs: 90, minDistinct: 2 });
+      if (!eq) return null;
+      eqs.push(eq);
+    }
+    const all = new Set(eqs.flatMap(e => [...eqSyms(e)]));
+    if (all.size < 4) return null;
+    return { eqs, vals };
+  }
+
+  // Alle Lösungen mit Werten 1..R, Symbole nacheinander belegen und früh prüfen
+  function solveAll(eqs, R) {
+    const order = [];
+    eqs.forEach(e => eqSyms(e).forEach(x => { if (!order.includes(x)) order.push(x); }));
+    const ready = order.map(() => []);
+    eqs.forEach(e => { ready[Math.max(...[...eqSyms(e)].map(x => order.indexOf(x)))].push(e); });
+    const v = [0, 0, 0, 0], out = [];
+    (function rec(d) {
+      if (out.length > 20) return;
+      if (d === order.length) { out.push(v.slice()); return; }
+      const sy = order[d];
+      for (let x = 1; x <= R; x++) {
+        v[sy] = x;
+        let ok = true;
+        for (const e of ready[d]) if (Math.abs(eqVal(e, v) - e.rhs) > 1e-9) { ok = false; break; }
+        if (ok) rec(d + 1);
+      }
+    })(0);
+    return out;
+  }
+
+  /* ---- Lösen ohne Probieren: Vereinfachen, Einsetzen, zwei Gleichungen voneinander abziehen ---- */
+  function polyOf(eq) {
+    const m = new Map();
+    for (const t of eq.terms) {
+      let c = t.sign; const ex = [0, 0, 0, 0];
+      for (const f of t.f) {
+        if (f.n !== undefined) c = f.op === "/" ? c / f.n : c * f.n;
+        else ex[f.s] += f.op === "/" ? -1 : 1;
+      }
+      const k = ex.join(",");
+      m.set(k, (m.get(k) || 0) + c);
+    }
+    return { m, rhs: eq.rhs };
+  }
+  function subst(P, known) {
+    const m = new Map(); let rhs = P.rhs;
+    for (const [k, c0] of P.m) {
+      const ex = k.split(",").map(Number); let c = c0;
+      for (let i = 0; i < 4; i++) if (known[i] !== undefined && ex[i] !== 0) { c *= Math.pow(known[i], ex[i]); ex[i] = 0; }
+      if (ex.every(e => e === 0)) { rhs -= c; continue; }
+      const kk = ex.join(",");
+      m.set(kk, (m.get(kk) || 0) + c);
+    }
+    for (const [k, c] of m) if (Math.abs(c) < 1e-9) m.delete(k);
+    return { m, rhs };
+  }
+  function unknownsOf(P) {
+    const u = new Set();
+    for (const k of P.m.keys()) k.split(",").forEach((e, i) => { if (+e !== 0) u.add(i); });
+    return u;
+  }
+  function solveOne(P, i) {
+    let hit = null, n = 0;
+    for (let x = 1; x <= 9; x++) {
+      let v = 0;
+      for (const [k, c] of P.m) v += c * Math.pow(x, +k.split(",")[i]);
+      if (Math.abs(v - P.rhs) < 1e-9) { hit = x; n++; }
+    }
+    return n === 1 ? hit : null;
+  }
+  function deducible(eqs) {
+    const known = [];
+    const base = eqs.map(polyOf);
+    for (let guard = 0; guard < 12; guard++) {
+      if ([0, 1, 2, 3].every(i => known[i] !== undefined)) return true;
+      const P = base.map(b => subst(b, known));
+      let progress = false;
+      for (const p of P) {
+        const u = [...unknownsOf(p)];
+        if (u.length === 1) { const v = solveOne(p, u[0]); if (v !== null) { known[u[0]] = v; progress = true; break; } }
+      }
+      if (progress) continue;
+      outer:
+      for (let a = 0; a < P.length; a++) for (let b = 0; b < P.length; b++) {
+        if (a === b) continue;
+        const m = new Map(P[a].m);
+        for (const [k, c] of P[b].m) m.set(k, (m.get(k) || 0) - c);
+        for (const [k, c] of m) if (Math.abs(c) < 1e-9) m.delete(k);
+        const r = { m, rhs: P[a].rhs - P[b].rhs };
+        const u = [...unknownsOf(r)];
+        if (u.length === 1) { const v = solveOne(r, u[0]); if (v !== null) { known[u[0]] = v; progress = true; break outer; } }
+      }
+      if (!progress) return false;
+    }
+    return [0, 1, 2, 3].every(i => known[i] !== undefined);
+  }
+
+  // Alle Lösungen mit Werten 1..R
+  function solveAll(eqs, R) {
+    const order = [];
+    eqs.forEach(e => eqSyms(e).forEach(x => { if (!order.includes(x)) order.push(x); }));
+    const ready = order.map(() => []);
+    eqs.forEach(e => { ready[Math.max(...[...eqSyms(e)].map(x => order.indexOf(x)))].push(e); });
+    const v = [0, 0, 0, 0], out = [];
+    (function rec(d) {
+      if (out.length > 20) return;
+      if (d === order.length) { out.push(v.slice()); return; }
+      const sy = order[d];
+      for (let x = 1; x <= R; x++) {
+        v[sy] = x;
+        let ok = true;
+        for (const e of ready[d]) if (Math.abs(eqVal(e, v) - e.rhs) > 1e-9) { ok = false; break; }
+        if (ok) rec(d + 1);
+      }
+    })(0);
+    return out;
+  }
+
+  // Profi: Ein Symbol steckt in zwei Produkten. Die ersten drei Gleichungen lassen
+  // 2 bis 3 Möglichkeiten offen, die letzte entscheidet. Plus und Minus zufällig in Gleichung 3 und 4.
+  function symProfi(rng) {
+    const [A, B, C, D] = shuffle(rng, [0, 1, 2, 3]);
+    const vals = [0, 0, 0, 0];
+    vals[B] = ri(rng, 2, 6); vals[A] = ri(rng, 2, 9); vals[C] = ri(rng, 2, 9);
+    const S = (x, op) => op ? { s: x, op } : { s: x };
+    const X = rng() < 0.6 ? C : A;
+    const mode = ri(rng, 0, 3); // 0 wie im Buch, 1 Gl. 3 mit +/-, 2 Gl. 4 mit +/-, 3 beide
+    let eq3;
+    if (mode === 1 || mode === 3) {
+      vals[D] = ri(rng, 1, 9);
+      if (rng() < 0.5) {
+        eq3 = { terms: shuffle(rng, [{ sign: 1, f: [S(X)] }, { sign: 1, f: [S(D)] }]), rhs: vals[X] + vals[D] };
+      } else {
+        const [hi, lo] = vals[X] > vals[D] ? [X, D] : [D, X];
+        if (vals[hi] === vals[lo]) return null;
+        eq3 = { terms: [{ sign: 1, f: [S(hi)] }, { sign: -1, f: [S(lo)] }], rhs: vals[hi] - vals[lo] };
+      }
+    } else {
+      const t = ri(rng, 0, 2);
+      if (t === 0) {
+        const divs = [];
+        for (let k = 2; k < vals[X]; k++) if (vals[X] % k === 0) divs.push(k);
+        if (!divs.length) return null;
+        vals[D] = divs[ri(rng, 0, divs.length - 1)];
+        eq3 = { terms: [{ sign: 1, f: [S(X), S(D, "/")] }], rhs: vals[X] / vals[D] };
+      } else if (t === 1) {
+        const r = ri(rng, 2, 4); vals[D] = vals[X] * r;
+        if (vals[D] > 9) return null;
+        eq3 = { terms: [{ sign: 1, f: [S(D), S(X, "/")] }], rhs: r };
+      } else {
+        vals[D] = ri(rng, 2, 9);
+        eq3 = { terms: [{ sign: 1, f: [S(D), S(X, "*")] }], rhs: vals[D] * vals[X] };
+      }
+    }
+    if (new Set(vals).size < 4 || vals.some(v => v < 1 || v > 9)) return null;
+    const eq1 = { terms: [{ sign: 1, f: [S(A), S(B, "*")] }], rhs: vals[A] * vals[B] };
+    const eq2 = { terms: [{ sign: 1, f: [S(B), S(C, "*")] }], rhs: vals[B] * vals[C] };
+    let eq4 = null;
+    if (mode >= 2) {
+      eq4 = makeEq(rng, vals, shuffle(rng, [0, 1, 2, 3]).slice(0, 3), null,
+        { minT: 2, maxT: 3, mul: true, div: true, minus: true, maxRhs: 100, minDistinct: 2, once: true });
+    } else {
+      for (let k = 0; k < 30 && !eq4; k++) {
+        const [x, y, z] = shuffle(rng, [0, 1, 2, 3]);
+        const kind = ri(rng, 0, 2);
+        const f = kind === 0 ? [S(x), S(y, "*"), S(z, "/")] : kind === 1 ? [S(x), S(y, "/"), S(z, "*")] : [S(x), S(y, "*"), S(z, "*")];
+        const term = { sign: 1, f };
+        const v = termStrict(term, vals);
+        if (v !== null && v >= 1 && v <= 100) eq4 = { terms: [term], rhs: v };
+      }
+    }
+    if (!eq4) return null;
+    const eqs = [eq1, eq2, eq3, eq4];
+    const cands = solveAll([eq1, eq2, eq3], 9);
+    if (cands.length < 2 || cands.length > 3) return null;
+    if (solveAll(eqs, 9).length !== 1) return null;
+    if (deducible(eqs)) return null;
+    const rejected = cands.filter(c => c.some((x, i) => x !== vals[i]));
+    return { eqs, vals, shared: B, rejected };
+  }
+
+  function symGenerate(seed, diff) {
+    const rng = mkRng(seed * 13 + DIFFS.indexOf(diff) * 7919 + 5);
+    const fits = pz => pz && pz.eqs.every(e => eqWidth(e) <= MAXW);
+    if (diff === "profi") {
+      for (let a = 0; a < 5000; a++) { const pz = symProfi(rng); if (fits(pz)) return pz; }
+    }
+    if (diff === "schwer") {
+      for (let a = 0; a < 4000; a++) {
+        const pz = symHard(rng);
+        if (fits(pz) && countSolutions(pz.eqs, 9) === 1 && deducible(pz.eqs)) return pz;
+      }
+    }
+    for (let a = 0; a < 300; a++) {
+      const pz = diff === "leicht" ? symChain(rng, "leicht") : symMedium(rng);
+      if (fits(pz) && countSolutions(pz.eqs, 9) === 1) return pz;
+    }
+    for (;;) { const pz = symChain(rng, "leicht"); if (pz && countSolutions(pz.eqs, 9) === 1) return pz; }
+  }
+
+  function symShape(i, cx, cy, size) {
+    const name = SYMS[i], h = size / 2;
+    if (name === "square") return `<rect class="s-square" x="${cx - h * 0.85}" y="${cy - h * 0.85}" width="${size * 0.85}" height="${size * 0.85}"/>`;
+    if (name === "triangle") return `<polygon class="s-triangle" points="${cx},${cy - h} ${cx + h * 1.05},${cy + h * 0.82} ${cx - h * 1.05},${cy + h * 0.82}"/>`;
+    if (name === "circle") return `<circle class="s-circle" cx="${cx}" cy="${cy}" r="${h * 0.9}"/>`;
+    return `<path class="s-heart" transform="translate(${cx - h} ${cy - h}) scale(${size / 100})" d="M50 92 C 22 70, 3 52, 3 31 C 3 15, 15 4, 29 4 C 39 4, 46 10, 50 19 C 54 10, 61 4, 71 4 C 85 4, 97 15, 97 31 C 97 52, 78 70, 50 92 Z"/>`;
+  }
+
+  function eqTokens(eq) {
+    const tk = [];
+    eq.terms.forEach((t, i) => {
+      if (i > 0) tk.push({ op: t.sign < 0 ? "−" : "+" });
+      t.f.forEach((f, j) => {
+        if (j > 0) tk.push({ op: f.op === "*" ? "·" : ":" });
+        tk.push(f.s !== undefined ? { sym: f.s } : { num: String(f.n) });
+      });
+    });
+    tk.push({ op: "=" }, { num: String(eq.rhs) });
+    return tk;
+  }
+
+  // Feste Zeichenfläche für alle Symbol-Rätsel: gleiche Schriftgröße, egal wie lang die Gleichungen sind.
+  const ROW = 120, FONT = 70, SYMSZ = 66, GAP = 14, MAXW = 840;
+  const wOf = t => t.sym !== undefined ? 78 : t.op !== undefined ? (t.op === "=" ? 56 : 46) : t.num.length * 40 + 6;
+  const eqWidth = eq => eqTokens(eq).reduce((a, t) => a + wOf(t) + GAP, -GAP);
+
+  function symSvg(pz, showSol) {
+    const rows = pz.eqs.map(eqTokens);
+    const solY = 4 * ROW + 30;                // Trennlinie zur Lösungszeile
+    const H = solY + ROW;                     // Platz für die Lösung ist immer reserviert
+    let s = `<svg viewBox="-10 -10 ${MAXW + 20} ${H + 20}" preserveAspectRatio="xMidYMin meet" role="img" aria-label="Symbol-Rechnen mit ${rows.length} Gleichungen">`;
+    rows.forEach((r, k) => {
+      let x = 0; const cy = k * ROW + ROW / 2;
+      r.forEach(t => {
+        const w = wOf(t), cx = x + w / 2;
+        if (t.sym !== undefined) s += symShape(t.sym, cx, cy, SYMSZ);
+        else s += `<text class="eq" x="${cx}" y="${cy}" font-size="${FONT}" text-anchor="middle" dominant-baseline="central">${t.op !== undefined ? t.op : t.num}</text>`;
+        x += w + GAP;
+      });
+    });
+    if (showSol) {
+      s += `<line class="divider" x1="0" y1="${solY}" x2="${MAXW}" y2="${solY}"/>`;
+      const cy = solY + ROW / 2 + 10, item = 70 + 14 + 44 + 14 + 40, step = item + 30;
+      SYMS.forEach((_, i) => {
+        let x = i * step;
+        s += symShape(i, x + 35, cy, 60); x += 70 + 14;
+        s += `<text class="solv" x="${x + 22}" y="${cy}" font-size="${FONT}" text-anchor="middle" dominant-baseline="central">=</text>`; x += 44 + 14;
+        s += `<text class="solv" x="${x + 20}" y="${cy}" font-size="${FONT}" text-anchor="middle" dominant-baseline="central">${pz.vals[i]}</text>`;
+      });
+    }
+    return s + `</svg>`;
+  }
+
+  /* ======================= RECHENQUADRAT ======================= */
+  // Brüche als [Zähler, Nenner], immer gekürzt
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; };
+  const fr = (n, d) => { const g = gcd(n, d); return [n / g, d / g]; };
+  const fAdd = (a, b) => fr(a[0] * b[1] + b[0] * a[1], a[1] * b[1]);
+  const fSub = (a, b) => fr(a[0] * b[1] - b[0] * a[1], a[1] * b[1]);
+  const fMul = (a, b) => fr(a[0] * b[0], a[1] * b[1]);
+  const fDiv = (a, b) => fr(a[0] * b[1], a[1] * b[0]);
+  const fVal = a => a[0] / a[1];
+
+  // Einstellungen je Modus und Stufe. V[1..n] sind die Zahlen im Gitter.
+  const INTV = n => [null, ...[...Array(n).keys()].map(i => [i + 1, 1])];
+  const QV = [null, [1, 4], [1, 2], [3, 4], [1, 1]];
+  const KKCFG = {
+    ganz: {
+      leicht: { n: 4, V: INTV(4), singles: [2, 2], size: () => 2, maxSize: 2, ops2: ["+"], ops3: ["+"], uniqueSum: true, solve: "S", notBelow: null },
+      mittel: { n: 4, V: INTV(4), singles: [2, 3], size: x => x < 0.8 ? 2 : 3, maxSize: 3, ops2: ["+"], ops3: ["+"], intDiv: true, solve: "L0", notBelow: "S" },
+      schwer: { n: 4, V: INTV(4), singles: [0, 1], size: x => x < 0.6 ? 2 : 3, maxSize: 3, ops2: ["+", "*", "-", ":", ":"], ops3: ["+", "*"], intDiv: true, solve: "B", notBelow: "L0", need: o => o.has("*") || o.has(":") },
+      profi: { n: 5, V: INTV(5), singles: [0, 0], size: x => x < 0.5 ? 2 : x < 0.9 ? 3 : 4, maxSize: 4, ops2: ["+", "*", "-", ":", ":"], ops3: ["+", "*"], intDiv: true, solve: "A", notBelow: "B", need: o => ["*", ":", "-"].filter(k => o.has(k)).length >= 2 }
+    },
+    bruch: {
+      leicht: { n: 4, V: QV, singles: [2, 2], size: () => 2, maxSize: 2, ops2: ["+"], ops3: ["+"], uniqueSum: true, solve: "S", notBelow: null },
+      mittel: { n: 4, V: QV, singles: [3, 3], size: x => x < 0.85 ? 2 : 3, maxSize: 3, ops2: ["+"], ops3: ["+"], solve: "L0", notBelow: "S" },
+      schwer: { n: 4, V: [null, [1, 6], [1, 4], [1, 3], [1, 2]], singles: [2, 2], size: x => x < 0.85 ? 2 : 3, maxSize: 3, ops2: ["+", "-", "-"], ops3: ["+"], solve: "B", notBelow: null, need: o => o.has("-") },
+      profi: { n: 4, V: [null, [1, 2], [2, 3], [3, 4], [2, 1]], singles: [1, 2], size: x => x < 0.8 ? 2 : 3, maxSize: 3, ops2: ["+", "-", "*", ":"], ops3: ["+", "*"], solve: "B", notBelow: null, need: o => o.has("*") && o.has(":") }
+    }
+  };
+
+  function kkLatin(rng, n) {
+    const rows = shuffle(rng, [...Array(n).keys()]), cols = shuffle(rng, [...Array(n).keys()]);
+    const sym = shuffle(rng, [...Array(n).keys()].map(i => i + 1));
+    const g = [];
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) g[r * n + c] = sym[(rows[r] + cols[c]) % n];
+    return g;
+  }
+
+  function kkCages(rng, sol, cfg) {
+    const n = cfg.n, N2 = n * n, id = new Array(N2).fill(-1), groups = [];
+    const nb = i => { const r = Math.floor(i / n), c = i % n, o = [];
+      if (c > 0) o.push(i - 1); if (c < n - 1) o.push(i + 1); if (r > 0) o.push(i - n); if (r < n - 1) o.push(i + n); return o; };
+    const order = shuffle(rng, [...Array(N2).keys()]);
+    const singles = new Set(order.slice(0, ri(rng, cfg.singles[0], cfg.singles[1])));
+    singles.forEach(i => { id[i] = groups.length; groups.push([i]); });
+    for (const i of order) {
+      if (id[i] !== -1) continue;
+      const size = cfg.size(rng);
+      const g = [i]; id[i] = groups.length;
+      while (g.length < size) {
+        const opts = [];
+        g.forEach(k => nb(k).forEach(m => { if (id[m] === -1 && !opts.includes(m)) opts.push(m); }));
+        if (!opts.length) break;
+        const m = opts[ri(rng, 0, opts.length - 1)];
+        id[m] = groups.length; g.push(m);
+      }
+      groups.push(g);
+    }
+    for (let k = 0; k < groups.length; k++) {
+      const g = groups[k];
+      if (g.length !== 1 || singles.has(g[0])) continue;
+      const cand = nb(g[0]).map(m => id[m]).filter(j => j !== k && groups[j].length > 1 && groups[j].length < cfg.maxSize);
+      if (!cand.length) return null;
+      const j = cand[ri(rng, 0, cand.length - 1)];
+      groups[j].push(g[0]); id[g[0]] = j; groups[k] = [];
+    }
+    const V = cfg.V, cages = [];
+    for (const g of groups) {
+      if (!g.length) continue;
+      const v = g.map(i => V[sol[i]]);
+      let op, tf;
+      if (g.length === 1) { op = ""; tf = v[0]; }
+      else {
+        const list = (g.length === 2 ? cfg.ops2 : cfg.ops3).filter(o => {
+          if (o !== ":" || !cfg.intDiv) return true;
+          const hi = Math.max(v[0][0], v[1][0]), lo = Math.min(v[0][0], v[1][0]);
+          return hi % lo === 0;
+        });
+        op = list[ri(rng, 0, list.length - 1)];
+        const sorted = v.slice().sort((a, b) => fVal(b) - fVal(a));
+        if (op === "+") tf = v.reduce(fAdd);
+        else if (op === "*") tf = v.reduce(fMul);
+        else if (op === "-") tf = fSub(sorted[0], sorted[1]);
+        else tf = fDiv(sorted[0], sorted[1]);
+      }
+      if (cfg.uniqueSum && g.length === 2) {
+        let ways = 0;
+        for (let x = 1; x <= n; x++) for (let y = x + 1; y <= n; y++) if (Math.abs(fVal(V[x]) + fVal(V[y]) - fVal(tf)) < 1e-9) ways++;
+        if (ways !== 1) return null;
+      }
+      cages.push({ cells: g, op, tf, t: fVal(tf) });
+    }
+    if (cfg.need && !cfg.need(new Set(cages.map(c => c.op)))) return null;
+    return cages;
+  }
+
+  // Löser mit Stufen: L0 = Einzelfelder, Zeilen/Spalten und Plus-Blöcke,
+  // B = zusätzlich Mal-, Geteilt- und Minus-Blöcke, A = zusätzlich Zeilensumme und Zahlenpaare.
+  function kkSolveStrict(n, cages, Vf) {
+    const EPS = 1e-9, g = new Array(n * n).fill(0), cageOf = [];
+    cages.forEach((cg, k) => cg.cells.forEach(i => { cageOf[i] = k; }));
+    const res = cg => {
+      const v = cg.cells.map(i => Vf[g[i]]);
+      if (cg.op === "") return v[0];
+      if (cg.op === "+") return v.reduce((a, b) => a + b);
+      if (cg.op === "*") return v.reduce((a, b) => a * b);
+      if (cg.op === "-") return Math.abs(v[0] - v[1]);
+      return Math.max(...v) / Math.min(...v);
+    };
+    // passt x in Feld i? Zeile, Spalte und der Block müssen noch aufgehen
+    const fits = (i, x) => {
+      const r = Math.floor(i / n), c = i % n;
+      for (let k = 0; k < n; k++) if (g[r * n + k] === x || g[k * n + c] === x) return false;
+      const cg = cages[cageOf[i]];
+      g[i] = x;
+      let ok;
+      const open = cg.cells.filter(j => !g[j]);
+      if (!open.length) ok = Math.abs(res(cg) - cg.t) < EPS;
+      else {
+        // irgendeine Ergänzung der übrigen Blockfelder muss das Ergebnis erreichen
+        ok = false;
+        (function rec(k) {
+          if (ok) return;
+          if (k === open.length) { if (Math.abs(res(cg) - cg.t) < EPS) ok = true; return; }
+          for (let y = 1; y <= n && !ok; y++) {
+            const j = open[k], rj = Math.floor(j / n), cj = j % n;
+            let clash = false;
+            for (const o of cg.cells) if (o !== j && g[o] === y && (Math.floor(o / n) === rj || o % n === cj)) clash = true;
+            if (clash) continue;
+            g[j] = y; rec(k + 1); g[j] = 0;
+          }
+        })(0);
+      }
+      g[i] = 0;
+      return ok;
+    };
+    for (let step = 0; step < n * n; step++) {
+      let placed = false;
+      for (let i = 0; i < n * n && !placed; i++) {
+        if (g[i]) continue;
+        const opts = [];
+        for (let x = 1; x <= n; x++) if (fits(i, x)) opts.push(x);
+        if (opts.length === 0) return false;
+        if (opts.length === 1) { g[i] = opts[0]; placed = true; }
+      }
+      if (!placed) {
+        outer:
+        for (let L = 0; L < 2 * n; L++) {
+          const cells = [...Array(n).keys()].map(k => L < n ? L * n + k : k * n + (L - n));
+          for (let x = 1; x <= n; x++) {
+            if (cells.some(i => g[i] === x)) continue;
+            const where = cells.filter(i => !g[i] && fits(i, x));
+            if (where.length === 1) { g[where[0]] = x; placed = true; break outer; }
+          }
+        }
+      }
+      if (!placed) return false;
+    }
+    return g.every(v => v);
+  }
+
+  function kkSolve(n, cages, level, Vf) {
+    if (level === "S") return kkSolveStrict(n, cages, Vf);
+    const EPS = 1e-9, N2 = n * n, full = ((1 << (n + 1)) - 2);
+    const cand = new Array(N2).fill(full);
+    const bits = m => { let k = 0; while (m) { m &= m - 1; k++; } return k; };
+    const idxOf = m => Math.round(Math.log2(m));
+    const lines = [];
+    for (let r = 0; r < n; r++) lines.push([...Array(n).keys()].map(c => r * n + c));
+    for (let c = 0; c < n; c++) lines.push([...Array(n).keys()].map(r => r * n + c));
+    const tuples = cages.map(cg => {
+      const out = [], vals = [];
+      (function rec(k) {
+        if (k === cg.cells.length) {
+          const v = vals.map(x => Vf[x]);
+          let r;
+          if (cg.op === "") r = v[0];
+          else if (cg.op === "+") r = v.reduce((a, b) => a + b);
+          else if (cg.op === "*") r = v.reduce((a, b) => a * b);
+          else if (cg.op === "-") r = Math.abs(v[0] - v[1]);
+          else r = Math.max(...v) / Math.min(...v);
+          if (Math.abs(r - cg.t) < EPS) out.push(vals.slice());
+          return;
+        }
+        const cell = cg.cells[k];
+        for (let x = 1; x <= n; x++) {
+          let clash = false;
+          for (let j = 0; j < k; j++) {
+            const o = cg.cells[j];
+            if (vals[j] === x && (Math.floor(o / n) === Math.floor(cell / n) || o % n === cell % n)) clash = true;
+          }
+          if (clash) continue;
+          vals[k] = x; rec(k + 1);
+        }
+      })(0);
+      return out;
+    });
+    const useCage = cg => level !== "L0" || cg.op === "+" || cg.op === "";
+    for (let guard = 0; guard < 200; guard++) {
+      let changed = false;
+      for (let k = 0; k < cages.length; k++) {
+        const cg = cages[k];
+        if (!useCage(cg)) continue;
+        const uni = cg.cells.map(() => 0);
+        let any = false;
+        for (const tp of tuples[k]) {
+          if (tp.every((x, j) => cand[cg.cells[j]] & (1 << x))) { any = true; tp.forEach((x, j) => { uni[j] |= 1 << x; }); }
+        }
+        if (!any) return false;
+        cg.cells.forEach((cell, j) => { const nc = cand[cell] & uni[j]; if (nc !== cand[cell]) { cand[cell] = nc; changed = true; } });
+      }
+      for (const L of lines) {
+        for (const cell of L) {
+          if (bits(cand[cell]) !== 1) continue;
+          for (const o of L) if (o !== cell && (cand[o] & cand[cell])) { cand[o] &= ~cand[cell]; changed = true; if (!cand[o]) return false; }
+        }
+        for (let x = 1; x <= n; x++) {
+          const where = L.filter(cell => cand[cell] & (1 << x));
+          if (!where.length) return false;
+          if (where.length === 1 && cand[where[0]] !== (1 << x)) { cand[where[0]] = 1 << x; changed = true; }
+        }
+      }
+      if (!changed && level === "A") {
+        let total = 0; for (let x = 1; x <= n; x++) total += Vf[x];
+        for (const L of lines) {
+          const set = new Set(L), covered = new Set();
+          let sum = 0;
+          for (const cg of cages) {
+            if (cg.op === "+" && cg.cells.every(c => set.has(c))) { sum += cg.t; cg.cells.forEach(c => covered.add(c)); }
+          }
+          for (const c of L) if (!covered.has(c) && bits(cand[c]) === 1) { sum += Vf[idxOf(cand[c])]; covered.add(c); }
+          const rest = L.filter(c => !covered.has(c));
+          if (rest.length === 1) {
+            let hit = 0;
+            for (let x = 1; x <= n; x++) if (Math.abs(Vf[x] - (total - sum)) < EPS) hit = x;
+            if (!hit || !(cand[rest[0]] & (1 << hit))) return false;
+            if (cand[rest[0]] !== (1 << hit)) { cand[rest[0]] = 1 << hit; changed = true; }
+          }
+        }
+        if (!changed) {
+          for (const L of lines) {
+            for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) {
+              const m = cand[L[a]];
+              if (bits(m) !== 2 || cand[L[b]] !== m) continue;
+              for (const o of L) if (o !== L[a] && o !== L[b] && (cand[o] & m)) { cand[o] &= ~m; changed = true; if (!cand[o]) return false; }
+            }
+          }
+        }
+      }
+      if (!changed) break;
+    }
+    return cand.every(m => bits(m) === 1);
+  }
+
+  function kkGenerate(seed, diff, bruch) {
+    const cfg = KKCFG[bruch ? "bruch" : "ganz"][diff];
+    const rng = mkRng(seed * 17 + DIFFS.indexOf(diff) * 4099 + (bruch ? 77 : 3));
+    const n = cfg.n, Vf = cfg.V.map(v => v ? fVal(v) : 0);
+    let fallback = null;
+    for (let a = 0; a < 4000; a++) {
+      const sol = kkLatin(rng, n);
+      const cages = kkCages(rng, sol, cfg);
+      if (!cages) continue;
+      const pz = { n, cages, sol, V: cfg.V, bruch };
+      if (!kkSolve(n, cages, cfg.solve, Vf)) continue;
+      if (!cfg.notBelow || !kkSolve(n, cages, cfg.notBelow, Vf)) return pz;
+      fallback = fallback || pz;
+    }
+    if (fallback) return fallback;
+    for (;;) {
+      const sol = kkLatin(rng, n), cages = kkCages(rng, sol, { ...cfg, need: null });
+      if (cages && kkSolve(n, cages, "A", Vf)) return { n, cages, sol, V: cfg.V, bruch };
+    }
+  }
+
+  // Bruch als SVG: waagerechter Bruchstrich, ganze Zahlen ohne Strich
+  function fracSvg(f, x, y, size, cls, anchor) {
+    if (f[1] === 1) return { svg: `<text class="${cls}" x="${x}" y="${y}" font-size="${size}" text-anchor="${anchor}" dominant-baseline="central">${f[0]}</text>`, w: String(f[0]).length * size * 0.6 };
+    const w = Math.max(String(f[0]).length, String(f[1]).length) * size * 0.6 + size * 0.2;
+    const cx = anchor === "middle" ? x : x + w / 2;
+    const svg = `<text class="${cls}" x="${cx}" y="${y - size * 0.55}" font-size="${size}" text-anchor="middle" dominant-baseline="central">${f[0]}</text>`
+      + `<line x1="${cx - w / 2}" y1="${y}" x2="${cx + w / 2}" y2="${y}" stroke="currentColor" class="${cls}-bar" stroke-width="${Math.max(2, size * 0.08)}"/>`
+      + `<text class="${cls}" x="${cx}" y="${y + size * 0.6}" font-size="${size}" text-anchor="middle" dominant-baseline="central">${f[1]}</text>`;
+    return { svg, w };
+  }
+
+  // Feste Zeichenfläche für 5×5, damit Felder und Zahlen bei 4×4 und 5×5 gleich groß sind
+  function kkSvg(pz, showSol, ui) {
+    const C = 100, MAXN = 5, pad = 6, n = pz.n, W = MAXN * C;
+    const offX = (MAXN - n) * C / 2, offY = pz.bruch ? (MAXN - n) * C - 10 : (MAXN - n) * C / 2;
+    const cageOf = [];
+    pz.cages.forEach((cg, k) => cg.cells.forEach(i => { cageOf[i] = k; }));
+    const X = c => offX + c * C, Y = r => offY + r * C;
+    let s = `<svg viewBox="${-pad} ${-pad} ${W + 2 * pad} ${W + 2 * pad}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Rechenquadrat ${n} mal ${n}">`;
+    if (pz.bruch) {
+      // Die vier Zahlen dieses Rätsels über dem Gitter
+      s += `<text class="eq" x="${X(0)}" y="40" font-size="30" dominant-baseline="central">Zahlen:</text>`;
+      pz.V.slice(1).forEach((f, k) => { s += fracSvg(f, X(0) + 150 + k * 70, 40, 30, "eq", "middle").svg; });
+    }
+    s += `<rect class="frame" x="${X(0)}" y="${Y(0)}" width="${n * C}" height="${n * C}" stroke="none"/>`;
+    if (ui && ui.sel >= 0) s += `<rect x="${X(ui.sel % n)}" y="${Y(Math.floor(ui.sel / n))}" width="${C}" height="${C}" fill="var(--sel)"/>`;
+    for (let i = 1; i < n; i++) {
+      s += `<line class="gridline" x1="${X(i)}" y1="${Y(0)}" x2="${X(i)}" y2="${Y(n)}"/>`;
+      s += `<line class="gridline" x1="${X(0)}" y1="${Y(i)}" x2="${X(n)}" y2="${Y(i)}"/>`;
+    }
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      const i = r * n + c;
+      if (c < n - 1 && cageOf[i] !== cageOf[i + 1]) s += `<line x1="${X(c + 1)}" y1="${Y(r)}" x2="${X(c + 1)}" y2="${Y(r + 1)}" stroke="var(--ink)" stroke-width="7" stroke-linecap="square"/>`;
+      if (r < n - 1 && cageOf[i] !== cageOf[i + n]) s += `<line x1="${X(c)}" y1="${Y(r + 1)}" x2="${X(c + 1)}" y2="${Y(r + 1)}" stroke="var(--ink)" stroke-width="7" stroke-linecap="square"/>`;
+    }
+    s += `<rect x="${X(0)}" y="${Y(0)}" width="${n * C}" height="${n * C}" fill="none" stroke="var(--ink)" stroke-width="8"/>`;
+    const OPS = { "+": "+", "*": "·", "-": "−", ":": ":", "": "" };
+    pz.cages.forEach(cg => {
+      const first = Math.min(...cg.cells), r = Math.floor(first / n), c = first % n;
+      if (cg.tf[1] === 1) { s += `<text class="eq" x="${X(c) + 10}" y="${Y(r) + 30}" font-size="28">${cg.tf[0]}${OPS[cg.op]}</text>`; return; }
+      const f = fracSvg(cg.tf, X(c) + 10, Y(r) + 34, 24, "eq", "start");
+      s += f.svg + `<text class="eq" x="${X(c) + 14 + f.w}" y="${Y(r) + 34}" font-size="26" dominant-baseline="central">${OPS[cg.op]}</text>`;
+    });
+    const ent = ui ? ui.entries : null;
+    for (let i = 0; i < n * n; i++) {
+      const r = Math.floor(i / n), c = i % n, e = ent ? ent[i] : 0;
+      let v, cls;
+      if (e) { v = e; cls = ui.check && e !== pz.sol[i] ? "wrong" : "entry"; }
+      else if (showSol) { v = pz.sol[i]; cls = "solv"; }
+      else continue;
+      if (pz.bruch) s += fracSvg(pz.V[v], X(c) + 72, Y(r) + 68, 26, cls, "middle").svg;
+      else s += `<text class="${cls}" x="${X(c) + C / 2}" y="${Y(r) + C / 2 + 12}" font-size="54" text-anchor="middle" dominant-baseline="central">${v}</text>`;
+    }
+    if (ui) for (let i = 0; i < n * n; i++) s += `<rect class="hit" data-cell="${i}" x="${X(i % n)}" y="${Y(Math.floor(i / n))}" width="${C}" height="${C}" fill="transparent"/>`;
+    return s + `</svg>`;
+  }
+
+  /* ======================= FUTOSHIKI ======================= */
+  // Löser: "basic" = Einzelfelder, Zeilen/Spalten und Zeichen (auch Ketten durch Wiederholung),
+  // "adv" = zusätzlich Zahlenpaare (zwei Felder mit denselben zwei Zahlen und umgekehrt).
+  function futoSolve(n, givens, ineq, level) {
+    const N2 = n * n, full = ((1 << (n + 1)) - 2);
+    const cand = givens.map(g => g ? 1 << g : full);
+    const bits = m => { let k = 0; while (m) { m &= m - 1; k++; } return k; };
+    const hi = m => 31 - Math.clz32(m), lo = m => 31 - Math.clz32(m & -m);
+    const lines = [];
+    for (let r = 0; r < n; r++) lines.push([...Array(n).keys()].map(c => r * n + c));
+    for (let c = 0; c < n; c++) lines.push([...Array(n).keys()].map(r => r * n + c));
+    for (let guard = 0; guard < 300; guard++) {
+      let changed = false;
+      for (const [a, b] of ineq) {
+        const mb = hi(cand[b]), ma = lo(cand[a]);
+        const na = cand[a] & ((1 << mb) - 1), nb = cand[b] & ~((1 << (ma + 1)) - 1);
+        if (!na || !nb) return false;
+        if (na !== cand[a]) { cand[a] = na; changed = true; }
+        if (nb !== cand[b]) { cand[b] = nb; changed = true; }
+      }
+      for (const L of lines) {
+        for (const cell of L) {
+          if (bits(cand[cell]) !== 1) continue;
+          for (const o of L) if (o !== cell && (cand[o] & cand[cell])) { cand[o] &= ~cand[cell]; changed = true; if (!cand[o]) return false; }
+        }
+        for (let x = 1; x <= n; x++) {
+          const where = L.filter(cell => cand[cell] & (1 << x));
+          if (!where.length) return false;
+          if (where.length === 1 && cand[where[0]] !== (1 << x)) { cand[where[0]] = 1 << x; changed = true; }
+        }
+      }
+      if (!changed && level === "adv") {
+        for (const L of lines) {
+          for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+            const m = cand[L[i]];
+            if (bits(m) !== 2 || cand[L[j]] !== m) continue;
+            for (const o of L) if (o !== L[i] && o !== L[j] && (cand[o] & m)) { cand[o] &= ~m; changed = true; if (!cand[o]) return false; }
+          }
+          for (let x = 1; x <= n; x++) for (let y = x + 1; y <= n; y++) {
+            const wx = L.filter(c => cand[c] & (1 << x)), wy = L.filter(c => cand[c] & (1 << y));
+            if (wx.length !== 2 || wy.length !== 2 || wx[0] !== wy[0] || wx[1] !== wy[1]) continue;
+            const m = (1 << x) | (1 << y);
+            for (const c of wx) if (cand[c] !== (cand[c] & m)) { cand[c] &= m; changed = true; }
+          }
+        }
+      }
+      if (!changed) break;
+    }
+    return cand.every(m => bits(m) === 1);
+  }
+
+  const FUCFG = {
+    leicht: { n: 4, minG: 6, targetI: 6, level: "basic" },
+    mittel: { n: 4, minG: 3, targetI: 7, level: "basic" },
+    schwer: { n: 5, minG: 4, targetI: 10, level: "basic" }
+  };
+
+  function futoGenerate(seed, diff) {
+    const cfg = FUCFG[diff], n = cfg.n;
+    const rng = mkRng(seed * 23 + DIFFS.indexOf(diff) * 3571 + 9);
+    let fallback = null;
+    for (let a = 0; a < 200; a++) {
+      const sol = kkLatin(rng, n);
+      const all = [];
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+        const i = r * n + c;
+        if (c < n - 1) all.push(sol[i] < sol[i + 1] ? [i, i + 1] : [i + 1, i]);
+        if (r < n - 1) all.push(sol[i] < sol[i + n] ? [i, i + n] : [i + n, i]);
+      }
+      const givens = sol.slice();
+      let ineq = all.slice();
+      let gCount = n * n;
+      for (const cell of shuffle(rng, [...Array(n * n).keys()])) {
+        if (gCount <= cfg.minG) break;
+        const keep = givens[cell]; givens[cell] = 0;
+        if (futoSolve(n, givens, ineq, cfg.level)) gCount--; else givens[cell] = keep;
+      }
+      for (const pair of shuffle(rng, all.slice())) {
+        if (ineq.length <= cfg.targetI) break;
+        const next = ineq.filter(p => p !== pair);
+        if (futoSolve(n, givens, next, cfg.level)) ineq = next;
+      }
+      const pz = { n, sol, givens, ineq };
+      if (cfg.notBasic && futoSolve(n, givens, ineq, "basic")) { fallback = fallback || pz; continue; }
+      return pz;
+    }
+    return fallback;
+  }
+
+  // Feste Zeichenfläche für 5×5, damit Kästchen und Zahlen bei 4×4 und 5×5 gleich groß sind
+  function futoSvg(pz, showSol, ui) {
+    const C = 100, G = 50, MAXN = 5, pad = 6, n = pz.n;
+    const W = MAXN * C + (MAXN - 1) * G, size = n * C + (n - 1) * G, off = (W - size) / 2;
+    const X = c => off + c * (C + G);
+    let s = `<svg viewBox="${-pad} ${-pad} ${W + 2 * pad} ${W + 2 * pad}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Futoshiki ${n} mal ${n}">`;
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      const i = r * n + c;
+      s += `<rect class="frame" x="${X(c)}" y="${X(r)}" width="${C}" height="${C}" stroke-width="5"${ui && ui.sel === i ? ' style="fill: var(--sel)"' : ""}/>`;
+      const e = ui ? ui.entries[i] : 0;
+      let v = 0, cls = "";
+      if (pz.givens[i]) { v = pz.givens[i]; cls = "eq"; }
+      else if (e) { v = e; cls = ui.check && e !== pz.sol[i] ? "wrong" : "entry"; }
+      else if (showSol) { v = pz.sol[i]; cls = "solv"; }
+      if (v) s += `<text class="${cls}" x="${X(c) + C / 2}" y="${X(r) + C / 2}" font-size="60" text-anchor="middle" dominant-baseline="central">${v}</text>`;
+      if (ui && !pz.givens[i]) s += `<rect class="hit" data-cell="${i}" x="${X(c)}" y="${X(r)}" width="${C}" height="${C}" fill="transparent"/>`;
+    }
+    for (const [a, b] of pz.ineq) {
+      const ra = Math.floor(a / n), ca = a % n, rb = Math.floor(b / n), cb = b % n;
+      let pts;
+      if (ra === rb) {
+        const x = X(Math.min(ca, cb)) + C + G / 2, y = X(ra) + C / 2;
+        pts = ca < cb ? `${x + 11},${y - 17} ${x - 11},${y} ${x + 11},${y + 17}` : `${x - 11},${y - 17} ${x + 11},${y} ${x - 11},${y + 17}`;
+      } else {
+        const x = X(ca) + C / 2, y = X(Math.min(ra, rb)) + C + G / 2;
+        pts = ra < rb ? `${x - 17},${y + 11} ${x},${y - 11} ${x + 17},${y + 11}` : `${x - 17},${y - 11} ${x},${y + 11} ${x + 17},${y - 11}`;
+      }
+      s += `<polyline points="${pts}" fill="none" stroke="var(--ink)" stroke-width="6" stroke-linejoin="miter"/>`;
+    }
+    return s + `</svg>`;
+  }
+
+  /* ======================= Zustand und Darstellung ======================= */
+  const KEY = "tafelraetsel-v1";
+  let state = {
+    game: "arukone",
+    boards: [
+      { diff: "mittel", seeds: { arukone: newSeed(), symbol: newSeed(), kenken: newSeed(), kenkenB: newSeed(), futoshiki: newSeed() }, sol: false },
+      { diff: "schwer", seeds: { arukone: newSeed(), symbol: newSeed(), kenken: newSeed(), kenkenB: newSeed(), futoshiki: newSeed() }, sol: false }
+    ],
+    kkMode: "ganz"
+  };
+  const gkey = () => state.game === "kenken" && state.kkMode === "bruch" ? "kenkenB" : state.game;
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || "null");
+    if (saved && saved.boards && saved.boards.length === 2) {
+      state.game = ["arukone", "symbol", "kenken", "futoshiki"].includes(saved.game) ? saved.game : "arukone";
+      if (saved.kkMode === "bruch") state.kkMode = "bruch";
+      saved.boards.forEach((b, i) => {
+        if (DIFFS.includes(b.diff)) state.boards[i].diff = b.diff;
+        if (b.seeds) Object.assign(state.boards[i].seeds, b.seeds);
+        if (b.entries && typeof b.entries.key === "string" && Array.isArray(b.entries.vals)) state.boards[i].entries = b.entries;
+      });
+    }
+  } catch (e) {}
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify({ game: state.game, kkMode: state.kkMode, boards: state.boards.map(b => ({ diff: b.diff, seeds: b.seeds, entries: b.entries })) })); } catch (e) {}
+  }
+
+  const cache = new Map();
+  function puzzle(game, seed, diff) {
+    const k = game + "|" + seed + "|" + diff;
+    if (!cache.has(k)) cache.set(k, game === "arukone" ? aruGenerate(seed, diff) : game === "kenken" ? kkGenerate(seed, diff, false) : game === "kenkenB" ? kkGenerate(seed, diff, true) : game === "futoshiki" ? futoGenerate(seed, diff) : symGenerate(seed, diff));
+    return cache.get(k);
+  }
+
+  const HINTS = {
+    arukone: {
+      leicht: "Verbinde jedes Zahlenpaar auf dem kürzesten Weg. Fang mit den Paaren an, die nah beieinander liegen.",
+      mittel: "Die Reihenfolge entscheidet. Beginne mit Paaren am Rand oder in einer Ecke, dort gibt es nur wenige Wege. Achte darauf, dass deine Linie keine andere Zahl einsperrt.",
+      schwer: "Mindestens eine Linie muss einen Umweg machen. Überlege zuerst, welche Zahlen leicht eingesperrt werden, und führe Linien eng am Rand oder dicht an anderen Linien entlang."
+    },
+    symbol: {
+      leicht: "Beginne mit der Gleichung, in der nur ein einziges Symbol vorkommt. Setze den Wert in die nächste Gleichung ein. Dort ist dann nur noch ein Symbol unbekannt.",
+      mittel: "Keine Gleichung hat nur ein Symbol. Suche zwei Gleichungen, in denen derselbe Teil vorkommt. Eine davon hat ein Symbol mehr: Der Unterschied der beiden Ergebnisse ist sein Wert.",
+      schwer: "Jede Gleichung hat mindestens zwei Symbole. Fasse zuerst gleiche Symbole in einer Gleichung zusammen, zum Beispiel 2 · ● − ● = ●. Suche dann zwei Gleichungen mit einem gemeinsamen Teil: Der Unterschied der Ergebnisse verrät ein Symbol. Setze bekannte Werte überall ein.",
+      profi: "Ein Symbol steht in zwei Mal-Aufgaben, also muss es ein Teiler beider Ergebnisse sein. Schreibe alle Möglichkeiten von 1 bis 9 auf, rechne für jede die anderen Symbole aus und prüfe mit den übrigen Gleichungen, welche passt."
+    },
+    kenken: {
+      leicht: "Jede Summe passt nur zu einem Zahlenpaar: 3 geht nur mit 1 und 2, 4 nur mit 1 und 3, 6 nur mit 2 und 4, 7 nur mit 3 und 4. Schau, wo in der Zeile oder Spalte schon eine der beiden Zahlen steht.",
+      mittel: "Beginne mit den Einzelfeldern. Überlege bei jedem Block, welche Zahlen zusammen das Ergebnis ergeben. Eine 5 kann 1 + 4 oder 2 + 3 sein. Fehlt in einer Zeile oder Spalte nur noch eine Zahl, trage sie ein.",
+      schwer: "Suche Blöcke mit Mal, Geteilt oder Minus. Dort passen oft nur zwei bestimmte Zahlen, zum Beispiel bei 12· nur 3 und 4. Schreibe mögliche Zahlen klein ins Feld und streiche, was nicht geht.",
+      profi: "Die Zahlen jeder Zeile und Spalte ergeben zusammen 15. Rechne aus, was in einer Zeile noch fehlt. Wenn zwei Felder einer Zeile nur dieselben zwei Zahlen haben können, fallen diese Zahlen für den Rest der Zeile weg."
+    },
+    futoshiki: {
+      leicht: "Ein Feld, das kleiner als sein Nachbar sein muss, kann nie die größte Zahl sein. Ein Feld, das größer sein muss, nie die kleinste. Streiche solche Zahlen und fülle Zeilen und Spalten auf, in denen nur noch eine Zahl fehlt.",
+      mittel: "Folge Ketten von Zeichen. Bei a < b < c kann a im 4×4 höchstens 2 sein und c mindestens 3. Schreibe mögliche Zahlen klein ins Feld und streiche Schritt für Schritt.",
+      schwer: "Folge Ketten von Zeichen. Bei a < b < c kann a im 5×5 höchstens 3 sein und c mindestens 3. Schreibe mögliche Zahlen klein ins Feld und suche Zahlen, die in einer Zeile oder Spalte nur noch an eine Stelle passen."
+    },
+    kenkenB: {
+      leicht: "Jede Summe passt nur zu einem Zahlenpaar: 3/4 = 1/4 + 1/2, 1 = 1/4 + 3/4, 3/2 = 1/2 + 1, 7/4 = 3/4 + 1. Schau, wo in der Zeile oder Spalte schon eine der beiden Zahlen steht."
+      ,mittel: "Alle Zahlen sind Viertel: 1/4, 2/4, 3/4 und 4/4. Überlege bei jedem Block, welche zwei Zahlen zusammen das Ergebnis ergeben, zum Beispiel 5/4 = 2/4 + 3/4. Beginne mit den Einzelfeldern."
+      ,schwer: "Bringe alle Brüche auf den Nenner 12: 1/2 = 6/12, 1/3 = 4/12, 1/4 = 3/12 und 1/6 = 2/12. Dann siehst du schnell, welche zwei Zahlen zu einem Ergebnis passen."
+      ,profi: "Bei Mal und Geteilt passen oft nur zwei bestimmte Zahlen. Rechne die möglichen Paare aus und vergleiche mit dem Ergebnis. Durch einen Bruch teilt man, indem man mit dem Kehrwert malnimmt."
+    }
+  };
+  const ico = i => `<svg class="ico" viewBox="0 0 100 100" aria-label="${SYMNAME[SYMS[i]]}">${symShape(i, 50, 50, 92)}</svg>`;
+  const fmt = x => Number.isInteger(x) ? String(x) : null;
+
+  function profiNote(pz) {
+    const last = pz.eqs[3];
+    return pz.rejected.map(c => {
+      const others = [0, 1, 2, 3].filter(i => i !== pz.shared).map(i => `${ico(i)} = ${c[i]}`).join(", ");
+      const r = fmt(eqVal(last, c));
+      const res = r === null ? "geht die letzte Gleichung nicht auf" : `ergibt die letzte Gleichung ${r} statt ${last.rhs}`;
+      return `Ausgeschieden: Mit ${ico(pz.shared)} = ${c[pz.shared]} wäre ${others}. Dann ${res}.`;
+    }).join("<br>");
+  }
+
+  const RULES = {
+    arukone: "Verbinde gleiche Zahlen mit einer Linie. Linien verlaufen nur waagerecht und senkrecht, kreuzen sich nicht, und durch jedes Feld führt höchstens eine Linie.",
+    symbol: "Jedes Symbol steht für eine Zahl von 1 bis 9. Gleiche Symbole haben den gleichen Wert.",
+    futoshiki: "In jede Zeile und Spalte kommt jede Zahl genau einmal: 1 bis 4 im 4×4, 1 bis 5 im 5×5. Die Spitze eines Zeichens zeigt immer auf die kleinere Zahl.",
+    kenkenB: "Über jedem Gitter stehen vier Zahlen. Jede davon kommt in jede Zeile und Spalte genau einmal. Die Zahlen in einem umrandeten Block ergeben mit der Rechenart das Ergebnis in der Ecke. Bei − und : rechnet man mit der größeren Zahl zuerst.",
+    kenken: "In jede Zeile und Spalte kommt jede Zahl genau einmal: 1 bis 4 im 4×4, 1 bis 5 im 5×5. Die Zahlen in einem umrandeten Block ergeben mit der Rechenart die Zahl in der Ecke. Bei − und : rechnet man mit der größeren Zahl zuerst."
+  };
+
+  function render() {
+    document.getElementById("rule").textContent = RULES[gkey()];
+    document.getElementById("kkmode").hidden = state.game !== "kenken";
+    document.querySelectorAll("[data-kkmode]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.kkmode === state.kkMode)));
+    document.querySelectorAll("[data-game]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.game === state.game)));
+    document.querySelectorAll(".board").forEach(el => {
+      const b = state.boards[+el.dataset.board];
+      const seed = b.seeds[gkey()];
+      const diff = (state.game !== "symbol" && state.game !== "kenken" && b.diff === "profi") ? "schwer" : b.diff;
+      el.querySelectorAll("[data-diff]").forEach(x => {
+        x.setAttribute("aria-pressed", String(x.dataset.diff === diff));
+        if (x.dataset.diff === "profi") x.hidden = !(state.game === "symbol" || state.game === "kenken");
+      });
+      el.querySelector('[data-act="sol"]').setAttribute("aria-pressed", String(b.sol));
+      el.querySelector('[data-act="hint"]').setAttribute("aria-pressed", String(!!b.hint));
+      el.querySelector(".nr").textContent = "Nr. " + seed;
+      const pz = puzzle(gkey(), seed, diff);
+      const inter = state.game === "kenken" || state.game === "futoshiki";
+      let ui = null;
+      if (inter) {
+        const key = gkey() + "|" + seed + "|" + diff;
+        if (!b.entries || b.entries.key !== key || b.entries.vals.length !== pz.n * pz.n) b.entries = { key, vals: new Array(pz.n * pz.n).fill(0) };
+        if (b.sel >= pz.n * pz.n) b.sel = -1;
+        b.locked = pz.givens ? pz.givens.map(Boolean) : null;
+        ui = { entries: b.entries.vals, sel: b.sel ?? -1, check: !!b.check };
+      }
+      el.querySelector(".stage").innerHTML = state.game === "arukone" ? aruSvg(pz, b.sol) : state.game === "kenken" ? kkSvg(pz, b.sol, ui) : state.game === "futoshiki" ? futoSvg(pz, b.sol, ui) : symSvg(pz, b.sol);
+      const pad = el.querySelector(".pad");
+      pad.hidden = !inter;
+      if (inter) {
+        const canEdit = ui.sel >= 0 && !(pz.givens && pz.givens[ui.sel]);
+        const lab = x => pz.V ? (pz.V[x][1] === 1 ? String(pz.V[x][0]) : `<span class="fr"><span>${pz.V[x][0]}</span><span>${pz.V[x][1]}</span></span>`) : String(x);
+        let h = "";
+        for (let x = 1; x <= pz.n; x++) h += `<button type="button" data-val="${x}"${canEdit ? "" : " disabled"}>${lab(x)}</button>`;
+        h += `<button type="button" data-val="0"${canEdit ? "" : " disabled"}>Löschen</button>`;
+        h += `<button type="button" class="check" data-act="check" aria-pressed="${!!b.check}">Prüfen</button>`;
+        pad.innerHTML = h;
+      }
+      const hint = el.querySelector(".hint");
+      hint.hidden = !b.hint;
+      hint.textContent = HINTS[gkey()][diff];
+      const note = el.querySelector(".note");
+      const showNote = b.sol && state.game === "symbol" && diff === "profi" && pz.rejected && pz.rejected.length;
+      note.hidden = !showNote;
+      note.innerHTML = showNote ? profiNote(pz) : "";
+      if (inter && b.check) {
+        let wrong = 0, empty = 0;
+        ui.entries.forEach((v, i) => { if (pz.givens && pz.givens[i]) return; if (!v) empty++; else if (v !== pz.sol[i]) wrong++; });
+        const parts = [];
+        if (wrong) parts.push(wrong === 1 ? "1 Eintrag ist falsch" : `${wrong} Einträge sind falsch`);
+        if (empty) parts.push(empty === 1 ? "1 Feld ist noch leer" : `${empty} Felder sind noch leer`);
+        note.hidden = false;
+        note.textContent = parts.length ? parts.join(", ") + "." : "Alles richtig gelöst.";
+      }
+    });
+    save();
+    fitAll();
+  }
+
+  // Beide Rätsel im selben Maßstab zeichnen: gleiche Feld- und Schriftgröße links und rechts
+  function fitAll() {
+    const items = [...document.querySelectorAll(".stage")].map(st => ({ st, svg: st.querySelector("svg") })).filter(x => x.svg);
+    items.forEach(({ svg }) => { svg.style.width = "0px"; svg.style.height = "0px"; });
+    let scale = Infinity;
+    items.forEach(({ st, svg }) => {
+      const cs = getComputedStyle(st);
+      const aw = st.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const ah = st.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      const vb = svg.viewBox.baseVal;
+      if (aw > 0 && ah > 0) scale = Math.min(scale, aw / vb.width, ah / vb.height);
+    });
+    if (!isFinite(scale)) { items.forEach(({ svg }) => { svg.style.width = ""; svg.style.height = ""; }); return; }
+    items.forEach(({ svg }) => {
+      const vb = svg.viewBox.baseVal;
+      svg.style.width = vb.width * scale + "px";
+      svg.style.height = vb.height * scale + "px";
+    });
+  }
+  let fitTimer = null;
+  window.addEventListener("resize", () => { clearTimeout(fitTimer); fitTimer = setTimeout(fitAll, 60); });
+  if (window.ResizeObserver) { try { new ResizeObserver(() => { clearTimeout(fitTimer); fitTimer = setTimeout(fitAll, 60); }).observe(document.querySelector(".boards")); } catch (e) {} }
+
+  // Eintragen: Feld antippen, dann Zahl wählen. Auch mit Tastatur (Ziffern, Pfeile, Entf).
+  let activeBoard = 0;
+  function setEntry(k, v) {
+    const b = state.boards[k];
+    if (!b.entries || b.sel === undefined || b.sel < 0 || (b.locked && b.locked[b.sel])) return;
+    b.entries.vals[b.sel] = v;
+    b.check = false;
+    render();
+  }
+  document.addEventListener("click", e => {
+    const hit = e.target.closest && e.target.closest(".hit");
+    if (!hit) return;
+    const k = +hit.closest(".board").dataset.board, b = state.boards[k], cell = +hit.dataset.cell;
+    b.sel = b.sel === cell ? -1 : cell;
+    activeBoard = k;
+    render();
+  });
+  document.addEventListener("keydown", e => {
+    if (!(state.game === "kenken" || state.game === "futoshiki") || e.metaKey || e.ctrlKey || e.altKey) return;
+    const b = state.boards[activeBoard];
+    if (!b.entries || b.sel === undefined || b.sel < 0) return;
+    const N = Math.round(Math.sqrt(b.entries.vals.length));
+    if (/^[0-9]$/.test(e.key)) { const v = +e.key; if (v <= N) { e.preventDefault(); setEntry(activeBoard, v); } return; }
+    if (e.key === "Backspace" || e.key === "Delete") { e.preventDefault(); setEntry(activeBoard, 0); return; }
+    if (e.key === "Escape") { b.sel = -1; render(); return; }
+    const mv = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[e.key];
+    if (mv) {
+      e.preventDefault();
+      const r = Math.min(N - 1, Math.max(0, Math.floor(b.sel / N) + mv[0])), c = Math.min(N - 1, Math.max(0, b.sel % N + mv[1]));
+      b.sel = r * N + c; render();
+    }
+  });
+
+  document.addEventListener("click", e => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    const reset = b => { b.sol = false; b.hint = false; b.sel = -1; b.check = false; };
+    if (btn.dataset.kkmode) { state.kkMode = btn.dataset.kkmode; state.boards.forEach(reset); render(); return; }
+    if (btn.dataset.game) { state.game = btn.dataset.game; state.boards.forEach(reset); render(); return; }
+    if (btn.id === "both-new") { state.boards.forEach(b => { b.seeds[gkey()] = newSeed(); reset(b); }); render(); return; }
+    const boardEl = btn.closest(".board");
+    if (!boardEl) return;
+    const b = state.boards[+boardEl.dataset.board];
+    if (btn.dataset.diff) { if (b.diff !== btn.dataset.diff) { b.diff = btn.dataset.diff; b.seeds[gkey()] = newSeed(); reset(b); } }
+    else if (btn.dataset.act === "new") { b.seeds[gkey()] = newSeed(); reset(b); }
+    else if (btn.dataset.act === "sol") { b.sol = !b.sol; }
+    else if (btn.dataset.act === "hint") { b.hint = !b.hint; }
+    else if (btn.dataset.act === "check") { b.check = !b.check; }
+    else if (btn.dataset.val !== undefined) { setEntry(+boardEl.dataset.board, +btn.dataset.val); return; }
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
