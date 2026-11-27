@@ -6,18 +6,20 @@
 <title>Tafelrätsel</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap">
 <style>
-/* Layout: schmale Steuerleiste oben, darunter zwei gleich breite Rätselflächen, getrennt durch eine senkrechte Linie wie im Buch */
+/* Layout: Steuerleiste mit Spiel-Reitern oben, darunter zwei weiße Rätselflächen nebeneinander auf hellgrauem Grund */
 :root {
-  --bg: #f4f6f3;
+  --bg: #f4f6f5;
   --paper: #ffffff;
-  --ink: #18201c;
-  --muted: #5b6861;
-  --line: #c6cfc9;
-  --grid: #aab6af;
-  --accent: #1d5a7a;
+  --ink: #17211e;
+  --muted: #67746f;
+  --line: #e0e6e3;
+  --grid: #c3cdc8;
+  --soft: #eaf0ee;
+  --accent: #0f6f66;
   --accent-ink: #ffffff;
+  --accent-soft: #dcefec;
   --entry: #6a3a96;
   --wrong: #c0261b;
   --sel: #f3e7a6;
@@ -27,12 +29,13 @@
   --sym-circle: #2a7f50;
   --p0: #2c66a8; --p1: #b8352a; --p2: #2a7f50; --p3: #b5700c;
   --p4: #7448a8; --p5: #0e8080; --p6: #b84d84; --p7: #59692b;
-  --font: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font: "Lexend", "Segoe UI", system-ui, -apple-system, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #111714; --paper: #18201c; --ink: #eef2ee; --muted: #9daaa2;
-    --line: #34413a; --grid: #4b5a52; --accent: #7cbbdc; --accent-ink: #0b1a22;
+    --bg: #101614; --paper: #18211e; --ink: #e9efec; --muted: #9aa9a3;
+    --line: #2a3532; --grid: #42514c; --soft: #222d2a;
+    --accent: #5cc2b5; --accent-ink: #0b1d1a; --accent-soft: #1d3632;
     --entry: #c8a2ee; --wrong: #ff7b6e; --sel: #4a4420;
     --sym-square: #78a9e3; --sym-triangle: #e5a64a; --sym-heart: #ec7a6e; --sym-circle: #6cc596;
     --p0: #78a9e3; --p1: #ec7a6e; --p2: #6cc596; --p3: #e5a64a;
@@ -41,110 +44,164 @@
   }
 }
 :root[data-theme="dark"] {
-  --bg: #111714; --paper: #18201c; --ink: #eef2ee; --muted: #9daaa2;
-  --line: #34413a; --grid: #4b5a52; --accent: #7cbbdc; --accent-ink: #0b1a22;
-    --entry: #c8a2ee; --wrong: #ff7b6e; --sel: #4a4420;
+  --bg: #101614; --paper: #18211e; --ink: #e9efec; --muted: #9aa9a3;
+  --line: #2a3532; --grid: #42514c; --soft: #222d2a;
+  --accent: #5cc2b5; --accent-ink: #0b1d1a; --accent-soft: #1d3632;
+  --entry: #c8a2ee; --wrong: #ff7b6e; --sel: #4a4420;
   --sym-square: #78a9e3; --sym-triangle: #e5a64a; --sym-heart: #ec7a6e; --sym-circle: #6cc596;
   --p0: #78a9e3; --p1: #ec7a6e; --p2: #6cc596; --p3: #e5a64a;
   --p4: #b495e4; --p5: #5fcaca; --p6: #e78bbb; --p7: #b3c56d;
   color-scheme: dark;
 }
 html, body { height: 100%; }
-body { margin: 0; }
 [hidden] { display: none !important; }
 body {
   background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 16px;
   display: flex; flex-direction: column;
 }
-.bar {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px;
-  padding-block: 10px;
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
-  border-bottom: 1px solid var(--line);
-}
-.bar h1 { margin: 0; font-size: 1.25rem; font-weight: 700; }
-.bar .spacer { flex: 1; }
-.seg { display: inline-flex; }
-.seg button + button { margin-left: -1px; }
-.seg button:first-child { border-radius: 6px 0 0 6px; }
-.seg button:last-child { border-radius: 0 6px 6px 0; }
+
+/* Grundknopf */
 button {
-  font: inherit; font-size: 1rem; color: var(--ink); background: var(--paper);
-  border: 1px solid var(--grid); border-radius: 6px; min-height: 42px; padding: 0 14px; cursor: pointer;
+  font: inherit; font-size: 1rem; color: var(--ink); background: none;
+  border: 0; border-radius: 9px; min-height: 42px; padding: 0 14px; cursor: pointer;
 }
-button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); position: relative; }
-button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; position: relative; z-index: 1; }
-.boards {
-  flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr;
-  padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px);
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; position: relative; z-index: 1; }
+
+/* Kopfleiste */
+.bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px;
+  padding-block: 12px 6px;
+  padding-left: max(18px, env(safe-area-inset-left, 0px));
+  padding-right: max(18px, env(safe-area-inset-right, 0px));
 }
+.bar h1 { margin: 0 8px 0 0; font-size: 1.35rem; font-weight: 600; letter-spacing: -0.01em; }
+.bar .spacer { flex: 1; }
+#both-new { background: var(--ink); color: var(--bg); font-weight: 500; padding: 0 18px; }
+
+/* Spielauswahl als Aufklappmenü */
+.picker { position: relative; }
+#game-toggle {
+  display: inline-flex; align-items: center; gap: 10px;
+  background: var(--soft); font-weight: 500; padding: 0 14px 0 16px; min-width: 190px; justify-content: space-between;
+}
+#game-toggle[aria-expanded="true"] { box-shadow: inset 0 0 0 1px var(--grid); }
+#game-toggle .chev { width: 12px; height: 8px; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s; }
+#game-toggle[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.menu {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 20; min-width: 240px;
+  display: grid; gap: 2px; padding: 6px;
+  background: var(--paper); border: 1px solid var(--line); border-radius: 12px;
+}
+.menu button { text-align: left; width: 100%; min-height: 46px; padding: 0 12px; border-radius: 8px; }
+.menu button:hover { background: var(--soft); }
+.menu button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 500; }
+@media (prefers-reduced-motion: reduce) { #game-toggle .chev { transition: none; } }
+
+/* Umschalter (Schwierigkeit, Ganze Zahlen / Brüche) */
+.seg { display: inline-flex; background: var(--soft); border-radius: 10px; padding: 3px; gap: 2px; }
+.seg button { min-height: 36px; padding: 0 12px; border-radius: 7px; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--paper); color: var(--ink); font-weight: 500; box-shadow: inset 0 0 0 1px var(--line); }
+
 .rule {
-  margin: 0; font-size: 1.1rem; padding-block: 8px; border-bottom: 1px solid var(--line);
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  margin: 0; font-size: 1.1rem; line-height: 1.45; color: var(--muted); padding-block: 4px 12px;
+  padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(18px, env(safe-area-inset-right, 0px));
 }
-.board { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.board + .board { border-left: 2px solid var(--line); }
+
+/* Zwei Rätselflächen */
+.boards {
+  flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+  padding-bottom: 14px;
+  padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px));
+}
+.board {
+  display: flex; flex-direction: column; min-width: 0; min-height: 0;
+  background: var(--paper); border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+}
 .board-head {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
-  padding: 10px 16px; border-bottom: 1px solid var(--line);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px;
+  padding: 6px 12px 0;
 }
-.board-head h2 { margin: 0; font-size: 1.1rem; font-weight: 700; margin-right: 4px; }
+.board-head h2 { margin: 0 4px 0 2px; font-size: 1.2rem; font-weight: 600; }
 .board-head .gap { flex: 1; }
-.seg button[data-diff="schwer"]:has(+ button[hidden]) { border-radius: 0 6px 6px 0; }
+.board-head > button { min-height: 38px; padding: 0 11px; color: var(--accent); font-weight: 500; }
+.board-head > button[data-act="new"] { color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+.board-head > button[aria-pressed="true"] { background: var(--accent-soft); }
+.board-head .seg button { min-height: 32px; }
+
+.work { flex: 1; min-height: 0; min-width: 0; display: flex; }
+.stage { flex: 1; min-height: 0; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 14px 18px; overflow: hidden; }
+.stage svg { width: 100%; height: 100%; display: block; flex: none; }
+
 .foot {
   display: flex; align-items: flex-start; gap: 8px 16px;
-  padding: 10px 16px 14px; border-top: 1px solid var(--line);
-  min-height: calc(4 * 1.2rem * 1.45 + 24px); box-sizing: border-box;
+  padding: 10px 14px 14px 18px; border-top: 1px solid var(--line);
+  min-height: calc(4 * 1.15rem * 1.45 + 26px); box-sizing: border-box;
 }
 .foot .texts { flex: 1; min-width: 0; display: grid; gap: 8px; }
-.foot p { margin: 0; font-size: 1.2rem; line-height: 1.45; max-width: 60ch; text-wrap: pretty; }
-.foot .note { color: var(--muted); font-size: 1.05rem; }
-.foot .nr { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; margin-left: auto; }
+.foot p { margin: 0; font-size: 1.15rem; line-height: 1.45; max-width: 60ch; text-wrap: pretty; }
+.foot .note { color: var(--muted); font-size: 1.02rem; }
+.foot .side { display: flex; align-items: center; gap: 4px; margin-left: auto; flex: none; }
+.foot .nr { color: var(--muted); font-size: 0.95rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
 .ico { width: 1.05em; height: 1.05em; vertical-align: -0.16em; }
-.board-head button { padding: 0 11px; }
-.stage { flex: 1; min-height: 0; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 18px 16px; overflow: hidden; }
-.stage svg { width: 100%; height: 100%; display: block; flex: none; }
+
+/* Zeichnungen */
 .gridline { stroke: var(--grid); stroke-width: 2; }
 .frame { fill: var(--paper); stroke: var(--ink); stroke-width: 4; }
-.num { fill: var(--ink); font-family: var(--font); font-weight: 700; paint-order: stroke; stroke: var(--paper); stroke-width: 16px; stroke-linejoin: round; }
-.eq { fill: var(--ink); font-family: var(--font); font-weight: 700; }
-.solv { fill: var(--accent); font-family: var(--font); font-weight: 700; }
+.num { fill: var(--ink); font-family: var(--font); font-weight: 600; paint-order: stroke; stroke: var(--paper); stroke-width: 16px; stroke-linejoin: round; }
+.eq { fill: var(--ink); font-family: var(--font); font-weight: 600; }
+.solv { fill: var(--accent); font-family: var(--font); font-weight: 600; }
 .divider { stroke: var(--ink); stroke-width: 3; }
 .eq-bar { stroke: var(--ink); }
-.entry { fill: var(--entry); font-family: var(--font); font-weight: 700; }
-.wrong { fill: var(--wrong); font-family: var(--font); font-weight: 700; }
+.entry { fill: var(--entry); font-family: var(--font); font-weight: 600; }
+.wrong { fill: var(--wrong); font-family: var(--font); font-weight: 600; }
 .entry-bar { stroke: var(--entry); }
 .wrong-bar { stroke: var(--wrong); }
-.hit { cursor: pointer; }
-.pad { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 0 16px 12px; }
-.pad button { min-width: 58px; min-height: 52px; font-size: 1.35rem; font-weight: 700; }
-.pad button[data-val="0"], .pad button.check { font-size: 1rem; font-weight: 400; }
-.pad button.check { margin-left: 12px; }
-.pad button:disabled { opacity: 0.4; cursor: default; }
-.fr { display: inline-flex; flex-direction: column; align-items: center; line-height: 1; font-size: 1.05rem; }
-.fr span + span { border-top: 2px solid currentColor; padding-top: 2px; margin-top: 2px; }
 .solv-bar { stroke: var(--accent); }
+.hit { cursor: pointer; }
 .s-square { fill: var(--sym-square); }
 .s-triangle { fill: var(--sym-triangle); }
 .s-heart { fill: var(--sym-heart); }
 .s-circle { fill: var(--sym-circle); }
+
+/* Ziffernfeld rechts neben dem Gitter */
+.pad {
+  flex: none; display: grid; grid-template-columns: repeat(2, 58px); gap: 8px;
+  align-content: center; padding: 14px 18px 14px 0;
+}
+.pad button { min-width: 0; width: 58px; min-height: 58px; padding: 0; font-size: 1.4rem; font-weight: 500; background: var(--soft); border-radius: 10px; }
+.pad button[data-val="0"], .pad button.check { min-height: 42px; font-size: 0.95rem; margin-top: 6px; }
+.pad button[data-val="0"] { grid-column: 1; }
+.pad button.check { color: var(--accent); background: none; box-shadow: inset 0 0 0 1px var(--line); }
+.pad button.check[aria-pressed="true"] { background: var(--accent-soft); }
+.pad button:disabled { opacity: 0.4; cursor: default; }
+.fr { display: inline-flex; flex-direction: column; align-items: center; line-height: 1; font-size: 1.05rem; }
+.fr span + span { border-top: 2px solid currentColor; padding-top: 2px; margin-top: 2px; }
+
 @media (max-width: 760px) {
   body { height: auto; }
   .boards { grid-template-columns: 1fr; }
-  .board + .board { border-left: 0; border-top: 2px solid var(--line); }
   .stage { flex: none; height: min(85vw, 560px); }
+  .work { flex-direction: column; }
+  .pad { grid-template-columns: repeat(auto-fill, 52px); justify-content: center; padding: 0 16px 14px; }
+  .pad button { width: 52px; min-height: 52px; }
+  .pad button[data-val="0"] { grid-column: auto; }
+  .pad button[data-val="0"], .pad button.check { margin-top: 0; min-height: 52px; }
+  .foot { flex-wrap: wrap; }
 }
 </style>
 </head>
 <body>
 <header class="bar">
   <h1>Tafelrätsel</h1>
-  <div class="seg" role="group" aria-label="Spiel">
+  <div class="picker">
+    <button type="button" id="game-toggle" aria-haspopup="true" aria-expanded="false" aria-label="Rätsel wählen"><span id="game-label">Arukone</span><svg class="chev" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg></button>
+    <div class="menu" id="game-menu" role="group" aria-label="Spiel" hidden>
     <button type="button" id="g-arukone" data-game="arukone">Arukone</button>
     <button type="button" id="g-symbol" data-game="symbol">Symbol-Rechnen</button>
     <button type="button" id="g-kenken" data-game="kenken">Rechenquadrat</button>
     <button type="button" id="g-futoshiki" data-game="futoshiki">Futoshiki</button>
+    </div>
   </div>
   <div class="seg" role="group" aria-label="Zahlen im Rechenquadrat" id="kkmode" hidden>
     <button type="button" id="m-ganz" data-kkmode="ganz">Ganze Zahlen</button>
@@ -170,14 +227,18 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; po
       <button type="button" id="a-hint" data-act="hint" aria-pressed="false">Hinweis</button>
       <button type="button" id="a-sol" data-act="sol" aria-pressed="false">Lösung</button>
     </div>
-    <div class="stage"></div>
-    <div class="pad" hidden></div>
+    <div class="work">
+      <div class="stage"></div>
+      <div class="pad" hidden></div>
+    </div>
     <div class="foot">
       <div class="texts">
         <p class="hint" hidden></p>
         <p class="note" hidden></p>
       </div>
-      <span class="nr"></span>
+      <div class="side">
+        <span class="nr"></span>
+      </div>
     </div>
   </section>
   <section class="board" data-board="1">
@@ -194,14 +255,18 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; po
       <button type="button" id="b-hint" data-act="hint" aria-pressed="false">Hinweis</button>
       <button type="button" id="b-sol" data-act="sol" aria-pressed="false">Lösung</button>
     </div>
-    <div class="stage"></div>
-    <div class="pad" hidden></div>
+    <div class="work">
+      <div class="stage"></div>
+      <div class="pad" hidden></div>
+    </div>
     <div class="foot">
       <div class="texts">
         <p class="hint" hidden></p>
         <p class="note" hidden></p>
       </div>
-      <span class="nr"></span>
+      <div class="side">
+        <span class="nr"></span>
+      </div>
     </div>
   </section>
 </main>
@@ -229,116 +294,189 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; po
   const newSeed = () => 10000 + Math.floor(Math.random() * 90000);
 
   /* ======================= ARUKONE ======================= */
+  // Leicht: leere Felder erlaubt, aber mindestens ein Paar muss einen Umweg machen.
+  // Ab Mittel: alle Felder belegt und genau eine Lösung. Schwer füllt das Gitter mit wenigen,
+  // langen Linien, darunter mindestens ein großer Umweg.
   const ARU = {
-    leicht: { w: 6, h: 5, pairs: 4, minL: 3, maxL: 7, straight: 0.7, minMan: 2 },
-    mittel: { w: 8, h: 6, pairs: 6, minL: 4, maxL: 11, straight: 0.5, minMan: 2 },
-    schwer: { w: 10, h: 7, pairs: 8, minL: 5, maxL: 16, straight: 0.35, minMan: 3 }
+    leicht: { w: 5, h: 5, pairs: [4, 5], fill: false, minCover: 0.7 },
+    mittel: { w: 6, h: 6, pairs: [6, 6], fill: true },
+    schwer: { w: 7, h: 7, pairs: [5, 6], fill: true, bigDetour: true, minDetour: 6 }
   };
+  const ARU_MW = Math.max(...Object.values(ARU).map(c => c.w)), ARU_MH = Math.max(...Object.values(ARU).map(c => c.h));
   const DX = [1, 0, -1, 0], DY = [0, 1, 0, -1];
+
+  function aruNbrs(w, h) {
+    const nb = [];
+    for (let i = 0; i < w * h; i++) {
+      const x = i % w, y = Math.floor(i / w), r = [];
+      if (x < w - 1) r.push(i + 1); if (y < h - 1) r.push(i + w); if (x > 0) r.push(i - 1); if (y > 0) r.push(i - w);
+      nb.push(r);
+    }
+    return nb;
+  }
+
+  // Löser: zählt Lösungen bis limit. fill = alle Felder belegen, shortest = nur Schritte, die näher ans Ziel führen.
+  // branches zählt, wie oft er zwischen mehreren Möglichkeiten wählen musste (Maß für nötiges Ausprobieren).
+  function aruSolve(w, h, ends, opt) {
+    const fill = !!opt.fill, shortest = !!opt.shortest, limit = opt.limit || 2, maxNodes = opt.maxNodes || 200000;
+    const N = w * h, nb = aruNbrs(w, h), g = new Int16Array(N).fill(-1), P = ends.length;
+    ends.forEach(([a, b], k) => { g[a] = k; g[b] = k; });
+    const head = ends.map(e => e[0]), tgt = ends.map(e => e[1]), done = new Uint8Array(P);
+    const man = (a, b) => Math.abs(a % w - b % w) + Math.abs(Math.floor(a / w) - Math.floor(b / w));
+    const stamp = new Int32Array(N);
+    let st = 0, count = 0, nodes = 0, branches = 0;
+    function ok() {
+      for (let k = 0; k < P; k++) {
+        if (done[k] || nb[head[k]].includes(tgt[k])) continue;
+        st++; const q = [head[k]]; stamp[head[k]] = st; let f = false;
+        for (let qi = 0; qi < q.length && !f; qi++) for (const n of nb[q[qi]]) {
+          if (n === tgt[k]) { f = true; break; }
+          if (g[n] === -1 && stamp[n] !== st) { stamp[n] = st; q.push(n); }
+        }
+        if (!f) return false;
+      }
+      if (!fill) return true;
+      for (let i = 0; i < N; i++) {
+        if (g[i] !== -1) continue;
+        let c = 0;
+        for (const n of nb[i]) { if (g[n] === -1) c++; else { const k = g[n]; if (!done[k] && (n === head[k] || n === tgt[k])) c++; } }
+        if (c < 2) return false;
+      }
+      st++; const base = st;
+      for (let i = 0; i < N; i++) {
+        if (g[i] !== -1 || stamp[i] > base) continue;
+        st++; const q = [i]; stamp[i] = st; const hs = new Set(), ts = new Set();
+        for (let qi = 0; qi < q.length; qi++) for (const n of nb[q[qi]]) {
+          if (g[n] === -1) { if (stamp[n] <= base) { stamp[n] = st; q.push(n); } }
+          else { const k = g[n]; if (!done[k]) { if (n === head[k]) hs.add(k); if (n === tgt[k]) ts.add(k); } }
+        }
+        let any = false; for (const k of hs) if (ts.has(k)) { any = true; break; }
+        if (!any) return false;
+      }
+      return true;
+    }
+    function rec() {
+      if (count >= limit || nodes > maxNodes) return;
+      nodes++;
+      let best = -1, bopts = null;
+      for (let k = 0; k < P; k++) {
+        if (done[k]) continue;
+        const o = [];
+        for (const n of nb[head[k]]) {
+          if (n === tgt[k]) { o.push(n); continue; }
+          if (g[n] !== -1) continue;
+          if (shortest && man(n, tgt[k]) >= man(head[k], tgt[k])) continue;
+          o.push(n);
+        }
+        if (!o.length) return;
+        if (!bopts || o.length < bopts.length) { best = k; bopts = o; if (o.length === 1) break; }
+      }
+      if (best < 0) { if (fill) for (let i = 0; i < N; i++) if (g[i] === -1) return; count++; return; }
+      if (bopts.length > 1) branches++;
+      const k = best, h0 = head[k];
+      for (const n of bopts) {
+        if (n === tgt[k]) { done[k] = 1; if (ok()) rec(); done[k] = 0; }
+        else { g[n] = k; head[k] = n; if (ok()) rec(); head[k] = h0; g[n] = -1; }
+        if (count >= limit) return;
+      }
+    }
+    if (ok()) rec();
+    return { count, branches, capped: nodes > maxNodes };
+  }
 
   function aruGenerate(seed, diff) {
     const cfg = ARU[diff];
     const rng = mkRng(seed * 7 + DIFFS.indexOf(diff) * 1013 + 11);
-    const { w, h } = cfg;
-    const step = (i, d) => {
-      const x = i % w + DX[d], y = Math.floor(i / w) + DY[d];
-      return (x < 0 || y < 0 || x >= w || y >= h) ? -1 : y * w + x;
-    };
+    const { w, h } = cfg, N = w * h, nb = aruNbrs(w, h);
     const man = (a, b) => Math.abs(a % w - b % w) + Math.abs(Math.floor(a / w) - Math.floor(b / w));
 
-    function place() {
-      const occ = new Int16Array(w * h).fill(-1);
-      const paths = [];
-      for (let p = 0; p < cfg.pairs; p++) {
-        let done = false;
-        for (let t = 0; t < 120 && !done; t++) {
-          const s = ri(rng, 0, w * h - 1);
-          if (occ[s] !== -1) continue;
-          const L = ri(rng, cfg.minL, cfg.maxL);
-          const path = [s], inPath = new Set([s]);
-          let dir = ri(rng, 0, 3);
-          while (path.length < L) {
-            const cur = path[path.length - 1], opts = [];
-            for (let d = 0; d < 4; d++) {
-              const n = step(cur, d);
-              if (n < 0 || occ[n] !== -1 || inPath.has(n)) continue;
-              let touch = false;
-              for (let d2 = 0; d2 < 4; d2++) { const m = step(n, d2); if (m >= 0 && m !== cur && inPath.has(m)) touch = true; }
-              if (!touch) opts.push(d);
-            }
-            if (!opts.length) break;
-            dir = (opts.includes(dir) && rng() < cfg.straight) ? dir : opts[ri(rng, 0, opts.length - 1)];
-            const n = step(cur, dir);
-            path.push(n); inPath.add(n);
-          }
-          if (path.length < cfg.minL || man(s, path[path.length - 1]) < cfg.minMan) continue;
-          path.forEach(c => { occ[c] = p; });
-          paths.push(path);
-          done = true;
-        }
-        if (!done) return null;
+    // Linien wachsen abwechselnd an beiden Enden, ohne sich selbst zu berühren.
+    // Bei fill werden Restfelder an benachbarte Linienenden gehängt; bleibt etwas leer, wird verworfen.
+    function grow(P) {
+      const g = new Int16Array(N).fill(-1), paths = [];
+      const cells = shuffle(rng, [...Array(N).keys()]);
+      for (const s of cells) {
+        if (paths.length >= P) break;
+        if (g[s] !== -1 || nb[s].some(n => g[n] !== -1)) continue;
+        g[s] = paths.length; paths.push([s]);
       }
+      if (paths.length < P) return null;
+      const touches = (n, k, from) => nb[n].some(m => m !== from && g[m] === k);
+      const ks = [...Array(P).keys()];
+      let progress = true;
+      while (progress) {
+        progress = false;
+        for (const k of shuffle(rng, ks)) {
+          const p = paths[k];
+          for (const e of (rng() < 0.5 ? [0, 1] : [1, 0])) {
+            const cur = e ? p[p.length - 1] : p[0];
+            const o = nb[cur].filter(n => g[n] === -1 && !touches(n, k, cur));
+            if (!o.length) continue;
+            const n = o[ri(rng, 0, o.length - 1)];
+            g[n] = k; if (e) p.push(n); else p.unshift(n);
+            progress = true; break;
+          }
+          if (!cfg.fill && rng() < 0.25) break;
+        }
+        if (!cfg.fill && paths.reduce((s, p) => s + p.length, 0) >= N * (cfg.minCover + 0.1)) break;
+      }
+      if (cfg.fill) {
+        let changed = true;
+        while (changed) {
+          changed = false;
+          for (let i = 0; i < N; i++) {
+            if (g[i] !== -1) continue;
+            for (let k = 0; k < P && g[i] === -1; k++) {
+              const p = paths[k];
+              if (nb[i].includes(p[0]) && !touches(i, k, p[0])) { p.unshift(i); g[i] = k; changed = true; }
+              else if (nb[i].includes(p[p.length - 1]) && !touches(i, k, p[p.length - 1])) { p.push(i); g[i] = k; changed = true; }
+            }
+          }
+        }
+        if (g.some(v => v === -1)) return null;
+      }
+      if (paths.some(p => p.length < 3 || man(p[0], p[p.length - 1]) < 2)) return null;
       return paths;
     }
 
-    // Einfacher Löser: verbindet Paare nacheinander auf kürzestem Weg.
-    // Klappt das, ist das Rätsel ohne Umwege lösbar und damit leicht.
-    function greedy(paths, order) {
-      const used = new Int16Array(w * h).fill(-1);
-      paths.forEach((p, k) => { used[p[0]] = k; used[p[p.length - 1]] = k; });
-      for (const k of order) {
-        const a = paths[k][0], b = paths[k][paths[k].length - 1];
-        const prev = new Int32Array(w * h).fill(-2);
-        prev[a] = -1;
-        const q = [a]; let found = false;
-        for (let qi = 0; qi < q.length && !found; qi++) {
-          const c = q[qi];
-          for (let d = 0; d < 4; d++) {
-            const n = step(c, d);
-            if (n < 0 || prev[n] !== -2) continue;
-            if (n === b) { prev[n] = c; found = true; break; }
-            if (used[n] !== -1) continue;
-            prev[n] = c; q.push(n);
-          }
-        }
-        if (!found) return false;
-        for (let c = prev[b]; c !== a; c = prev[c]) used[c] = k;
-      }
-      return true;
-    }
-
-    const matches = [];
-    let fallback = null, fbScore = -Infinity;
-    for (let c = 0; c < 400 && matches.length < 5; c++) {
-      const paths = place();
+    const cands = [];
+    let fallback = null;
+    for (let t = 0; t < 5000 && cands.length < 8; t++) {
+      const paths = grow(ri(rng, cfg.pairs[0], cfg.pairs[1]));
       if (!paths) continue;
-      const idx = paths.map((_, k) => k);
-      const sorted = idx.slice().sort((x, y) => man(paths[x][0], paths[x].at(-1)) - man(paths[y][0], paths[y].at(-1)));
-      const sOk = greedy(paths, sorted);
-      let rOk = 0;
-      for (let r = 0; r < 6; r++) if (greedy(paths, shuffle(rng, idx.slice()))) rOk++;
-      const cover = paths.reduce((s, p) => s + p.length, 0) / (w * h);
-      const detour = paths.reduce((s, p) => s + p.length - 1 - man(p[0], p.at(-1)), 0);
-      const fit = diff === "leicht" ? sOk : diff === "mittel" ? (!sOk && rOk > 0) : (!sOk && rOk === 0);
-      if (fit) matches.push({ paths, cover, detour });
-      const score = diff === "leicht" ? (sOk ? 10 : 0) - detour : detour + cover * 10 + (sOk ? 0 : 20) + (rOk === 0 ? 20 : 0);
-      if (score > fbScore) { fbScore = score; fallback = { paths, cover, detour }; }
+      const ends = paths.map(p => [p[0], p[p.length - 1]]);
+      if (!cfg.fill) {
+        const cover = paths.reduce((s, p) => s + p.length, 0) / N;
+        if (cover < cfg.minCover) continue;
+        if (!fallback) fallback = paths;
+        // Umweg nötig: Mit lauter kürzesten Wegen darf es keine Lösung geben.
+        if (aruSolve(w, h, ends, { shortest: true, limit: 1 }).count) continue;
+        cands.push({ paths, rating: aruSolve(w, h, ends, { limit: 1 }).branches });
+      } else {
+        const r = aruSolve(w, h, ends, { fill: true, limit: 2 });
+        if (r.count !== 1 || r.capped) continue;
+        if (!fallback) fallback = paths;
+        if (cfg.bigDetour && !paths.some(p => { const m = man(p[0], p[p.length - 1]); return p.length - 1 >= 2 * m && p.length - 1 - m >= (cfg.minDetour || 4); })) continue;
+        cands.push({ paths, rating: r.branches });
+      }
     }
     let pick = fallback;
-    if (matches.length) {
-      pick = matches[0];
-      if (diff === "schwer") pick = matches.reduce((a, b) => (b.cover > a.cover ? b : a));
-      if (diff === "leicht") pick = matches.reduce((a, b) => (b.detour < a.detour ? b : a));
+    if (cands.length) {
+      cands.sort((a, b) => a.rating - b.rating);
+      // Leicht und Mittel: eher die zugänglicheren Kandidaten, Schwer: das kniffligste.
+      const at = { leicht: 0, mittel: 0.4, schwer: 1 }[diff];
+      pick = cands[Math.min(cands.length - 1, Math.floor(at * cands.length))].paths;
     }
-    return { w, h, paths: pick.paths };
+    if (!pick) return aruGenerate(seed + 1, diff);
+    return { w, h, paths: pick, fill: cfg.fill };
   }
 
   function aruSvg(pz, showSol) {
     const C = 100, pad = 4, W = pz.w * C, H = pz.h * C;
     const cx = i => (i % pz.w) * C + C / 2, cy = i => Math.floor(i / pz.w) * C + C / 2;
-    // Feste Zeichenfläche für das größte Gitter (10×7), kleinere Gitter liegen mittig darin.
+    // Feste Zeichenfläche für das größte Gitter (7×7), kleinere Gitter liegen mittig darin.
     // So sind Kästchen und Zahlen bei jeder Gittergröße gleich groß.
-    const MW = ARU.schwer.w * C, MH = ARU.schwer.h * C, ox = (MW - W) / 2, oy = (MH - H) / 2;
+    const MW = ARU_MW * C, MH = ARU_MH * C, ox = (MW - W) / 2, oy = (MH - H) / 2;
     let s = `<svg viewBox="${-pad} ${-pad} ${MW + 2 * pad} ${MH + 2 * pad}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Arukone ${pz.w} mal ${pz.h} Felder"><g transform="translate(${ox} ${oy})">`;
     s += `<rect class="frame" x="0" y="0" width="${W}" height="${H}"/>`;
     for (let x = 1; x < pz.w; x++) s += `<line class="gridline" x1="${x * C}" y1="0" x2="${x * C}" y2="${H}"/>`;
@@ -1259,9 +1397,9 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; po
 
   const HINTS = {
     arukone: {
-      leicht: "Verbinde jedes Zahlenpaar auf dem kürzesten Weg. Fang mit den Paaren an, die nah beieinander liegen.",
-      mittel: "Die Reihenfolge entscheidet. Beginne mit Paaren am Rand oder in einer Ecke, dort gibt es nur wenige Wege. Achte darauf, dass deine Linie keine andere Zahl einsperrt.",
-      schwer: "Mindestens eine Linie muss einen Umweg machen. Überlege zuerst, welche Zahlen leicht eingesperrt werden, und führe Linien eng am Rand oder dicht an anderen Linien entlang."
+      leicht: "Nicht jedes Paar kann auf dem kürzesten Weg verbunden werden. Suche das Paar, dem eine andere Linie im Weg steht, und führe es außen herum.",
+      mittel: "Jedes Feld muss benutzt werden. Beginne in den Ecken und am Rand: Ein Eckfeld hat nur zwei Nachbarn, also ist schnell klar, welche Linie hindurchführt.",
+      schwer: "Wenige Linien füllen das ganze Gitter, also sind sie lang und gewunden, und mindestens eine macht einen großen Umweg. Suche Felder, die nur eine einzige Linie erreichen kann, und prüfe bei jedem Schritt, ob alle übrigen Paare noch zueinander finden und kein Feld eingesperrt wird."
     },
     symbol: {
       leicht: "Beginne mit der Gleichung, in der nur ein einziges Symbol vorkommt. Setze den Wert in die nächste Gleichung ein. Dort ist dann nur noch ein Symbol unbekannt.",
@@ -1301,7 +1439,7 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; po
   }
 
   const RULES = {
-    arukone: "Verbinde gleiche Zahlen mit einer Linie. Linien verlaufen nur waagerecht und senkrecht, kreuzen sich nicht, und durch jedes Feld führt höchstens eine Linie.",
+    arukone: "Verbinde gleiche Zahlen mit einer Linie. Linien verlaufen nur waagerecht und senkrecht und kreuzen sich nicht. Bei Leicht dürfen Felder leer bleiben, ab Mittel führt durch jedes Feld genau eine Linie.",
     symbol: "Jedes Symbol steht für eine Zahl von 1 bis 9. Gleiche Symbole haben den gleichen Wert.",
     futoshiki: "In jede Zeile und Spalte kommt jede Zahl genau einmal: 1 bis 4 im 4×4, 1 bis 5 im 5×5. Die Spitze eines Zeichens zeigt immer auf die kleinere Zahl.",
     kenkenB: "Über jedem Gitter stehen vier Zahlen. Jede davon kommt in jede Zeile und Spalte genau einmal. Die Zahlen in einem umrandeten Block ergeben mit der Rechenart das Ergebnis in der Ecke. Bei − und : rechnet man mit der größeren Zahl zuerst.",
@@ -1316,10 +1454,11 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; po
     document.querySelectorAll(".board").forEach(el => {
       const b = state.boards[+el.dataset.board];
       const seed = b.seeds[gkey()];
-      const diff = (state.game !== "symbol" && state.game !== "kenken" && b.diff === "profi") ? "schwer" : b.diff;
+      const hasProfi = state.game === "symbol" || state.game === "kenken";
+      const diff = (!hasProfi && b.diff === "profi") ? "schwer" : b.diff;
       el.querySelectorAll("[data-diff]").forEach(x => {
         x.setAttribute("aria-pressed", String(x.dataset.diff === diff));
-        if (x.dataset.diff === "profi") x.hidden = !(state.game === "symbol" || state.game === "kenken");
+        if (x.dataset.diff === "profi") x.hidden = !hasProfi;
       });
       el.querySelector('[data-act="sol"]').setAttribute("aria-pressed", String(b.sol));
       el.querySelector('[data-act="hint"]').setAttribute("aria-pressed", String(!!b.hint));
@@ -1342,8 +1481,8 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; po
         const lab = x => pz.V ? (pz.V[x][1] === 1 ? String(pz.V[x][0]) : `<span class="fr"><span>${pz.V[x][0]}</span><span>${pz.V[x][1]}</span></span>`) : String(x);
         let h = "";
         for (let x = 1; x <= pz.n; x++) h += `<button type="button" data-val="${x}"${canEdit ? "" : " disabled"}>${lab(x)}</button>`;
-        h += `<button type="button" data-val="0"${canEdit ? "" : " disabled"}>Löschen</button>`;
-        h += `<button type="button" class="check" data-act="check" aria-pressed="${!!b.check}">Prüfen</button>`;
+        h += `<button type="button" data-val="0"${canEdit ? "" : " disabled"} aria-label="Löschen">C</button>`;
+        h += `<button type="button" class="check" data-act="check" aria-pressed="${!!b.check}" aria-label="Prüfen">OK</button>`;
         pad.innerHTML = h;
       }
       const hint = el.querySelector(".hint");
@@ -1443,6 +1582,20 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; po
   });
 
   render();
+})();
+</script>
+<script>
+(function () {
+  var t = document.getElementById("game-toggle"), m = document.getElementById("game-menu"), l = document.getElementById("game-label");
+  function sync() { var on = m.querySelector('[aria-pressed="true"]'); if (on) l.textContent = on.textContent; }
+  function close() { m.hidden = true; t.setAttribute("aria-expanded", "false"); }
+  t.addEventListener("click", function (e) { e.stopPropagation(); var open = m.hidden; m.hidden = !open; t.setAttribute("aria-expanded", String(open)); });
+  document.addEventListener("click", function (e) {
+    if (e.target.closest && e.target.closest("#game-menu button")) { setTimeout(function () { sync(); close(); t.focus(); }, 0); return; }
+    if (!m.hidden && !(e.target.closest && e.target.closest(".picker"))) close();
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !m.hidden) { close(); t.focus(); } });
+  sync();
 })();
 </script>
 </body>

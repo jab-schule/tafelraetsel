@@ -4,7 +4,7 @@ Generator für kurze Mathe-Rätsel zum Projizieren an die Tafel. Die Seite zeigt
 
 ## Spiele
 
-- **Arukone**: gleiche Zahlen mit Linien verbinden (Leicht, Mittel, Schwer)
+- **Arukone**: gleiche Zahlen mit Linien verbinden (Leicht, Mittel, Schwer). Bei Leicht muss mindestens eine Linie einen Umweg machen, ab Mittel wird jedes Feld benutzt.
 - **Symbol-Rechnen**: Gleichungssysteme mit Symbolen, Werte von 1 bis 9 (Leicht, Mittel, Schwer, Profi)
 - **Rechenquadrat**: mit ganzen Zahlen oder Brüchen (Leicht, Mittel, Schwer, Profi)
 - **Futoshiki**: Zahlenquadrat mit Kleiner- und Größer-Zeichen (Leicht, Mittel, Schwer)
@@ -13,4 +13,4 @@ Jedes Rätsel hat genau eine Lösung. Ein eingebauter Löser prüft außerdem, w
 
 ## Benutzung
 
-`index.html` im Browser öffnen. Die Seite braucht keinen Server und keine Installation, nur für die Schrift Atkinson Hyperlegible wird Google Fonts geladen.
+`index.html` im Browser öffnen. Die Seite braucht keinen Server und keine Installation, nur für die Schrift Lexend wird Google Fonts geladen.
